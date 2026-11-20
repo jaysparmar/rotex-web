@@ -23,8 +23,17 @@ export function PageLoader({
       return () => clearTimeout(t);
     }
 
+    // Hard cap, not just the load event. This overlay covers the whole page, so
+    // whatever it waits on *is* the page's LCP — and `load` waits for every
+    // third-party iframe and video on the page (the YouTube hero alone pushed
+    // it past 60s on mobile). Cap at 1.2s so slow third parties can't hold the
+    // real content hostage.
+    const cap = setTimeout(hide, 1200);
     window.addEventListener("load", hide);
-    return () => window.removeEventListener("load", hide);
+    return () => {
+      clearTimeout(cap);
+      window.removeEventListener("load", hide);
+    };
   }, []);
 
   if (!visible) return null;
@@ -48,7 +57,6 @@ export function PageLoader({
             alt={logo.alt}
             width={108}
             height={60}
-            unoptimized
             className="w-auto h-16 object-contain"
             priority
           />

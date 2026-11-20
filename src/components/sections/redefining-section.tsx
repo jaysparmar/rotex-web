@@ -114,7 +114,7 @@ export function RedefiningSection({
           {media.type === "video" ? (
             <VideoPlayer src={media.src} controls />
           ) : (
-            <ImageView src={media.src} alt={media.alt ?? heading.title} fill className="object-cover" unoptimized />
+            <ImageView src={media.src} alt={media.alt ?? heading.title} fill className="object-cover" />
           )}
         </div>
 

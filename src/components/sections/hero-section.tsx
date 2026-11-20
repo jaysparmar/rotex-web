@@ -1,6 +1,6 @@
 
 "use client";
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import { VideoPlayer } from "@/components/ui/video-player";
@@ -81,6 +81,14 @@ export function HeroSection({ slides = defaultSlides }: HeroSectionProps) {
   const [index, setIndex] = useState(0);
   const slide = activeSlides[index % activeSlides.length];
 
+  // The first slide must paint from the server HTML, not wait for framer to
+  // hydrate and fade it in — `initial={{opacity:0}}` ships opacity:0 inline, so
+  // the hero title/body (the LCP element) stayed invisible until JS ran. Only
+  // slide *changes* get the crossfade.
+  const seenRef = useRef(false);
+  const fadeIn = seenRef.current ? { opacity: 0 } : (false as const);
+  if (index !== 0) seenRef.current = true;
+
   const prev = () => setIndex(i => (i - 1 + activeSlides.length) % activeSlides.length);
   const next = () => setIndex(i => (i + 1) % activeSlides.length);
   const hasMultipleSlides = activeSlides.length > 1;
@@ -92,7 +100,7 @@ export function HeroSection({ slides = defaultSlides }: HeroSectionProps) {
     <section className="relative w-full flex justify-center overflow-hidden bg-stone-900">
       {/* Full-background slides: media spans the whole section edge-to-edge (not capped to
           the 1440px content canvas below), so it never gutters out on wide viewports. */}
-      {isFullBg && <SlideBackgroundMedia index={index} media={slide.media} title={titleText} />}
+      {isFullBg && <SlideBackgroundMedia index={index} media={slide.media} title={titleText} fadeIn={fadeIn} />}
 
       {/* 1440×740 canvas — centers on wide viewports, fills narrow ones. Full-background
           slides need an explicit mobile floor too, since below `lg` the canvas height is
@@ -105,7 +113,7 @@ export function HeroSection({ slides = defaultSlides }: HeroSectionProps) {
             className="absolute z-20 hidden lg:block"
             style={{ left: "54.44%", top: "160px" }}
           >
-            <HexSlider index={index} media={slide.media} title={titleText} />
+            <HexSlider index={index} media={slide.media} title={titleText} fadeIn={fadeIn} />
           </div>
         )}
 
@@ -126,7 +134,7 @@ export function HeroSection({ slides = defaultSlides }: HeroSectionProps) {
             <AnimatePresence mode="wait">
               <motion.div
                 key={slide.id}
-                initial={{ opacity: 0 }}
+                initial={fadeIn}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.35, ease: "easeInOut" }}
@@ -249,17 +257,19 @@ function SlideBackgroundMedia({
   index,
   media,
   title,
+  fadeIn = { opacity: 0 },
 }: {
   index: number;
   media: Slide["media"];
   title: string;
+  fadeIn?: { opacity: number } | false;
 }) {
   return (
     <div className="absolute inset-0 z-0">
       <AnimatePresence mode="wait">
         <motion.div
           key={index}
-          initial={{ opacity: 0 }}
+          initial={fadeIn}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.45, ease: "easeInOut" }}
@@ -274,16 +284,18 @@ function SlideBackgroundMedia({
                   src={media.mobileSrc}
                   alt={media.alt ?? title}
                   fill
+                  priority={index === 0}
+                  sizes="100vw"
                   containerClassName="w-full h-full md:hidden"
-                  unoptimized
                 />
               )}
               <ImageView
                 src={media.src}
                 alt={media.alt ?? title}
                 fill
+                priority={index === 0}
+                sizes="100vw"
                 containerClassName={media.mobileSrc ? "w-full h-full hidden md:block" : "w-full h-full"}
-                unoptimized
               />
             </>
           )}
@@ -300,11 +312,13 @@ function HexSlider({
   media,
   title,
   fluid = false,
+  fadeIn = { opacity: 0 },
 }: {
   index: number;
   media: Slide["media"];
   title: string;
   fluid?: boolean;
+  fadeIn?: { opacity: number } | false;
 }) {
   /* Unique per instance — this component renders twice (desktop + mobile),
      and SVG id references break when the defining element sits in a
@@ -344,7 +358,7 @@ function HexSlider({
         <AnimatePresence mode="wait">
           <motion.div
             key={index}
-            initial={{ opacity: 0 }}
+            initial={fadeIn}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.45, ease: "easeInOut" }}
@@ -363,16 +377,18 @@ function HexSlider({
                     src={media.mobileSrc}
                     alt={media.alt ?? title}
                     fill
+                    priority={index === 0}
+                    sizes="(max-width: 768px) 100vw, 60vw"
                     containerClassName="w-full h-full md:hidden"
-                    unoptimized
                   />
                 )}
                 <ImageView
                   src={media.src}
                   alt={media.alt ?? title}
                   fill
+                  priority={index === 0}
+                  sizes="(max-width: 768px) 100vw, 60vw"
                   containerClassName={media.mobileSrc ? "w-full h-full hidden md:block" : "w-full h-full"}
-                  unoptimized
                 />
               </>
             )}

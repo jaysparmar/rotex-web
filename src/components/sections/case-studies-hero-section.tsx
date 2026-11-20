@@ -36,7 +36,7 @@ export function CaseStudiesHeroSection({ featured }: { featured: ResourceItem[] 
                 href={`/case-studies/${post.slug}`}
                 className="group relative w-full h-122.25 p-7 rounded-2xl overflow-hidden flex flex-col justify-end items-start gap-36"
               >
-                <Image src={post.image} alt={post.title} fill className="object-cover -z-10" unoptimized />
+                <Image src={post.image} alt={post.title} fill className="object-cover -z-10" />
                 <div className="absolute inset-0 bg-linear-to-b from-black/0 to-black/80" />
 
                 <div className="absolute top-5 left-5 flex items-center gap-2.5">

@@ -4,6 +4,13 @@ const nextConfig: NextConfig = {
   allowedDevOrigins: ['rotexautomation.com'],
   reactCompiler: true,
   images: {
+    // SVGs are passed through untouched by the optimizer (never rasterized), so
+    // allowing them lets every <Image> drop `unoptimized` — uploaded PNG/JPEG
+    // then gets resized + served as WebP instead of shipping the raw file. The
+    // CSP neutralizes scripts inside any uploaded SVG.
+    dangerouslyAllowSVG: true,
+    contentDispositionType: "attachment",
+    contentSecurityPolicy: "default-src 'self'; script-src 'none'; sandbox;",
     remotePatterns: [
       { protocol: "https", hostname: "images.unsplash.com" },
       { protocol: "https", hostname: "placehold.co" },

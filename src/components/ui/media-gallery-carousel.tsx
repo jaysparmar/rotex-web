@@ -50,7 +50,6 @@ export function MediaGalleryCarousel({ images }: { images: GalleryMedia[] }) {
                   fill
                   className="object-cover"
                   sizes="(min-width: 1024px) 55vw, 70vw"
-                  unoptimized={typeof img.src === "string"}
                 />
               )}
             </div>

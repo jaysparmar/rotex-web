@@ -40,7 +40,7 @@ export function NewsUpdatesHeroSection({ highlighted }: { highlighted: ResourceI
                 {/* Figma: thumbnail beside the arrow — 208×94 mobile, 171×94 desktop */}
                 <div className="self-stretch flex justify-between items-start gap-3">
                   <span className="relative w-52 lg:w-44 h-24 rounded-lg overflow-hidden shrink-0">
-                    <Image src={post.image} alt={post.title} fill className="object-cover" unoptimized />
+                    <Image src={post.image} alt={post.title} fill className="object-cover" />
                   </span>
                   {/* brand orange (#EF3E23), not [#EF3E23] (#dc2626) which reads too dark */}
                   <span className="size-10 lg:size-8 shrink-0 rounded-full bg-primary flex items-center justify-center text-white group-hover:rotate-45 transition-transform duration-300">

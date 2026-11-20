@@ -326,7 +326,7 @@ function MegaMenuImagePanel({
           exit={{ opacity: 0 }}
           transition={{ duration: 0.3, ease: "easeInOut" }}
         >
-          <Image src={src} alt={caption ?? ""} fill className="object-cover" sizes="350px" unoptimized />
+          <Image src={src} alt={caption ?? ""} fill className="object-cover" sizes="350px" />
         </motion.div>
       </AnimatePresence>
       {caption && showCaption && (
@@ -608,7 +608,6 @@ export function Navbar({ config }: { config: PrismaJson.GlobalConfigData }) {
                 alt={config.logo.alt}
                 width={110}
                 height={24}
-                unoptimized
                 className="w-28 h-6 object-contain"
               />
             </Link>
@@ -623,7 +622,6 @@ export function Navbar({ config }: { config: PrismaJson.GlobalConfigData }) {
                 width={224}
                 height={56}
                 priority
-                unoptimized
                 className="w-40 xl:w-52 h-auto object-contain"
               />
             </Link>

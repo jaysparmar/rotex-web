@@ -86,7 +86,6 @@ export function ContactFormSection({
                     width={160}
                     height={64}
                     className="object-contain max-h-14 max-w-full w-auto h-auto"
-                    unoptimized={typeof logo.src === "string"}
                   />
                 </div>
               ))}

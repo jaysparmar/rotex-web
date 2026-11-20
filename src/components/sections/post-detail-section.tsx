@@ -63,7 +63,7 @@ export function PostDetailSection({ post, typeLabel, typeSingular, typeHref }: P
 
             {/* Featured image */}
             <div className="relative w-full h-96 rounded-2xl overflow-hidden">
-              <Image src={post.image} alt={post.title} fill className="object-cover" unoptimized />
+              <Image src={post.image} alt={post.title} fill className="object-cover" />
             </div>
 
             {/* Body */}

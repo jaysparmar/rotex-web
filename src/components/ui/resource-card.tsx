@@ -22,7 +22,6 @@ export function ResourceCard({ post, basePath }: ResourceCardProps) {
         alt={post.title}
         containerClassName="w-full h-56 rounded-lg"
         className="object-cover"
-        unoptimized
       />
       {visibleTags.length > 0 && (
         <div className="min-h-8 flex items-center gap-1.5 flex-wrap">

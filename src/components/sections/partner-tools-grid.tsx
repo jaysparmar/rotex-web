@@ -70,7 +70,7 @@ export function PartnerToolsGrid() {
             >
               <div className="py-10 flex items-center justify-center">
                 {tool.icon ? (
-                  <Image src={tool.icon} alt={tool.title} width={80} height={74} className="object-contain" unoptimized />
+                  <Image src={tool.icon} alt={tool.title} width={80} height={74} className="object-contain" />
                 ) : (
                   <ToolIconPlaceholder />
                 )}

@@ -53,7 +53,6 @@ export function IndustryProductsSwiper({ products, industrySlug, subIndustrySlug
                       src={product.image || PLACEHOLDER_PRODUCT_IMAGE}
                       alt={product.name}
                       fill
-                      unoptimized={Boolean(product.image)}
                       className="object-contain"
                     />
                   </div>

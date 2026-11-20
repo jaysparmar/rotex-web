@@ -69,7 +69,6 @@ export function Footer({ config }: { config: PrismaJson.GlobalConfigData }) {
                 width={200}
                 height={48}
                 priority
-                unoptimized
                 className="w-50 h-12 object-contain"
               />
             </Link>
@@ -109,7 +108,6 @@ export function Footer({ config }: { config: PrismaJson.GlobalConfigData }) {
                 width={260}
                 height={64}
                 priority
-                unoptimized
                 className="w-65 h-auto object-contain"
               />
             </Link>

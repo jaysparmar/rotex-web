@@ -38,7 +38,7 @@ export function AchievementsSection({
             >
               <div className="relative h-48 w-full max-w-72 shrink-0 overflow-hidden rounded-xl bg-stone-100">
                 {a.image ? (
-                  <Image src={a.image} alt={a.title} fill className="object-cover" unoptimized />
+                  <Image src={a.image} alt={a.title} fill className="object-cover" />
                 ) : (
                   <div className="flex h-full w-full items-center justify-center">
                     <AwardIcon className="size-12 text-stone-300" strokeWidth={1.5} />

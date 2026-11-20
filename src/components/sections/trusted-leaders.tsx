@@ -78,7 +78,6 @@ export function TrustedLeaders({
                     width={96}
                     height={64}
                     className="h-full w-auto object-contain"
-                    unoptimized={typeof src === "string"}
                   />
                 </div>
               ))}
@@ -102,7 +101,6 @@ export function TrustedLeaders({
                     width={80}
                     height={28}
                     className="h-full w-auto object-contain"
-                    unoptimized={typeof src === "string"}
                   />
                 </div>
               ))}

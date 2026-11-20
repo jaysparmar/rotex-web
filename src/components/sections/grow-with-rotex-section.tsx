@@ -75,7 +75,6 @@ export function GrowWithRotexSection({
             fill
             containerClassName="h-56 lg:h-auto lg:flex-1"
             className="object-cover"
-            unoptimized={typeof image === "string"}
           />
         </div>
       </div>
