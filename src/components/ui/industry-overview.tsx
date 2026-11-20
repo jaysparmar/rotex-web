@@ -7,7 +7,10 @@ type IndustryStat = { value: string; suffix?: string; label: string };
 
 function AnimatedCounter({ value, suffix }: { value: string; suffix?: string }) {
   const ref = useRef<HTMLSpanElement>(null);
-  const isInView = useInView(ref, { once: true, margin: "-80px" });
+  // Vertical-only margin: a bare "-80px" also shrinks the viewport left/right,
+  // and the narrow left-column numbers sit inside that 80px gutter on mobile —
+  // they never intersect, so the counter stays at 0.
+  const isInView = useInView(ref, { once: true, margin: "-80px 0px" });
   // Trailing letters in the value (e.g. "10M") are a unit, not noise — keep them
   // and render after the animated digits instead of stripping them out.
   const unit = value.match(/[a-zA-Z]+$/)?.[0] ?? "";
@@ -87,7 +90,7 @@ export function IndustryOverview({ sectionTitle, overview, stats }: IndustryOver
               className="flex flex-col gap-1.5 lg:gap-4 items-start"
               initial={{ opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: "-80px" }}
+              viewport={{ once: true, margin: "-80px 0px" }}
               transition={{ duration: 0.5, delay: i * 0.15 }}
             >
               <AnimatedCounter value={stat.value} suffix={stat.suffix} />
