@@ -125,7 +125,10 @@ export function HeroSection({ slides = defaultSlides }: HeroSectionProps) {
             of letting a long title scroll up under it once the header turns solid.
             Right edge pinned to the hex slider's right edge (94.51%) instead of a fixed width, so
             the CTA row below can stretch to meet it and push the arrow nav flush right. */}
-        <div className="relative lg:absolute z-30 flex flex-col justify-center lg:justify-end gap-5 lg:gap-9 px-5 pt-30 pb-0 lg:px-0 lg:pt-0 lg:left-[80px] lg:right-[5.49%] lg:top-24 lg:bottom-[48px]">
+        {/* Full-background slides push the title/body to the top of the canvas and leave the
+            CTA row + slide nav at the bottom (`justify-between`); hexagon slides stay
+            bottom-anchored as a group. */}
+        <div className={`relative lg:absolute z-30 flex flex-col justify-center gap-5 lg:gap-9 px-5 pt-30 pb-0 lg:px-0 lg:pt-0 lg:left-[80px] lg:right-[5.49%] lg:top-24 lg:bottom-[48px] ${isFullBg ? "lg:justify-between" : "lg:justify-end"}`}>
 
           {/* Fixed min-height so the button/nav row below stays put across slides —
               text length varies per slide, so without this the row shifted up/down
