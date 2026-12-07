@@ -1,12 +1,15 @@
 declare global {
   namespace PrismaJson {
     type StringList = string[];
+    type StringMap = Record<string, string>;
 
     type IndustryStats = {
       value: string;
       suffix?: string;
       label: string;
     }[];
+
+    type CategoryFaqs = { question: string; answer: string }[];
 
     type IndustryWhyChoose = {
       title: string;

@@ -2,13 +2,34 @@ import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { Breadcrumb } from "@/components/admin/breadcrumb";
 import { ResourceEditForm } from "@/components/admin/resources/resource-edit-form";
+import { getIndustryTreeOptions, getProductCategoryOptions } from "@/lib/resource-tags";
 
 export default async function AdminResourceDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const record = await prisma.resource.findUnique({ where: { id } });
+  const [record, products, industries, relatedOptions, allMedia] = await Promise.all([
+    prisma.resource.findUnique({ where: { id } }),
+    getProductCategoryOptions(),
+    getIndustryTreeOptions(),
+    prisma.resource.findMany({
+      where: { published: true, id: { not: id } },
+      orderBy: { createdAt: "desc" },
+      select: { id: true, type: true, title: true, image: true },
+    }),
+    prisma.mediaAsset.findMany({
+      orderBy: { createdAt: "desc" },
+      select: { id: true, url: true, type: true, filename: true, alt: true },
+    }),
+  ]);
   if (!record) notFound();
 
-  const resource = { ...record, extraTags: (record.extraTags as string[]) ?? [] };
+  const resource = {
+    ...record,
+    gallery: (record.gallery as { url: string; size?: "wide" | "narrow" }[]) ?? [],
+    productIds: (record.productIds as string[]) ?? [],
+    industryIds: (record.industryIds as string[]) ?? [],
+    extraTags: (record.extraTags as string[]) ?? [],
+    relatedIds: (record.relatedIds as string[]) ?? [],
+  };
 
   return (
     <div className="space-y-6">
@@ -26,7 +47,13 @@ export default async function AdminResourceDetailPage({ params }: { params: Prom
         />
       </div>
 
-      <ResourceEditForm resource={resource} />
+      <ResourceEditForm
+        resource={resource}
+        products={products.map((p) => ({ id: p.id, label: p.name }))}
+        industries={industries}
+        relatedOptions={relatedOptions}
+        allMedia={allMedia.map((a) => ({ ...a, type: a.type as "image" | "video" }))}
+      />
     </div>
   );
 }

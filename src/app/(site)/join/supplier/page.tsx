@@ -1,7 +1,11 @@
 import { SupplierHeroSection } from "@/components/sections/supplier-hero-section";
 import { SupplierBenefitsSection } from "@/components/sections/supplier-benefits-section";
 import { SupplierFormSection } from "@/components/sections/supplier-form-section";
+import type { Metadata } from "next";
 import { fetchSupplierSection } from "@/lib/site-api";
+import { getPageSeo, buildMetadata, SITE_METADATA_FALLBACK } from "@/lib/seo";
+import { getFormConfig, getProductTypeConfig, getIndustryOptionsForForm } from "@/lib/form-config";
+import { SeoJsonLd } from "@/components/seo/seo-json-ld";
 
 type CtaButton = { label: string; href: string };
 type HeroData = { title: string; description: string; image: string; mobileImage?: string; cta: CtaButton };
@@ -23,15 +27,24 @@ type FormData = {
   defaultCountry: string;
 };
 
+export async function generateMetadata(): Promise<Metadata> {
+  return buildMetadata(await getPageSeo("join-supplier"), SITE_METADATA_FALLBACK);
+}
+
 export default async function SupplierPage() {
-  const [hero, benefits, form] = await Promise.all([
+  const seo = await getPageSeo("join-supplier");
+  const [hero, benefits, form, industryOptions, formConfig, productTypes] = await Promise.all([
     fetchSupplierSection<HeroData>("hero"),
     fetchSupplierSection<BenefitsData>("benefits"),
     fetchSupplierSection<FormData>("form"),
+    getIndustryOptionsForForm("supplier"),
+    getFormConfig(),
+    getProductTypeConfig(),
   ]);
 
   return (
     <div>
+      <SeoJsonLd schema={seo.schema} />
       {hero?.enabled && (
         <SupplierHeroSection
           title={hero.title}
@@ -57,11 +70,9 @@ export default async function SupplierPage() {
           headingPrefix={form.headingPrefix}
           headingHighlight={form.headingHighlight}
           description={form.description}
-          countryOptions={form.countryOptions}
-          cityOptions={form.cityOptions}
-          businessTypeOptions={form.businessTypeOptions}
-          industryOptions={form.industryOptions}
-          defaultCountry={form.defaultCountry}
+          industryOptions={industryOptions}
+          config={formConfig.supplier.fields}
+          productTypeOptions={productTypes}
         />
       )}
     </div>

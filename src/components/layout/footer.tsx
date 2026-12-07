@@ -9,18 +9,18 @@ import bg from "@/assets/footer_bg.svg";
 // Pages not built yet — render as disabled text instead of a broken link.
 const DISABLED_HREFS = new Set<string>([]);
 
-/* Figma: bg-radial-[at_57%_162%] from-amber-500 via-orange-600 28% to-black 87%
-   Origin pulled to 50%: Figma's 57% is near-centre on its 1440px frame, but the
-   footer is full-bleed, so 57% pushed the circle right and left the top-right
-   corner red while the top-left went black. At 50% both corners sit the same
-   distance out and reach black together.
-   `ellipse` rather than `circle` so the radii scale with the box — a circle sized
-   to the farthest corner overshoots on wide viewports and washes the ramp out. */
+/* Exact Figma spec: radial-gradient(90.32% 171.7% at 56.6% 162.26%,
+   #FF9A00 0%, #F03900 28%, #950000 61%, #000 87%), #110101
+   Percentage size (not the `ellipse`/farthest-corner keyword) gives an explicit
+   radius on each axis relative to the box, so it scales correctly with the
+   full-bleed footer instead of only matching Figma's fixed 1440px frame. */
+const FOOTER_BASE_COLOR = "#110101";
 const FOOTER_GRADIENT = `
   radial-gradient(
-    ellipse at 50% 162%,
+    90.32% 171.7% at 56.6% 162.26%,
     #ff9a00 0%,
-    #950000 28%,
+    #f03900 28%,
+    #950000 61%,
     #000000 87%
   )
 `.trim();
@@ -43,7 +43,7 @@ export function Footer({ config }: { config: PrismaJson.GlobalConfigData }) {
   return (
     <footer
       className="relative overflow-hidden"
-      style={{ background: FOOTER_GRADIENT, minHeight: "650px" }}
+      style={{ backgroundColor: FOOTER_BASE_COLOR, backgroundImage: FOOTER_GRADIENT, minHeight: "650px" }}
     >
       {/* Decorative background SVG */}
       <Image
@@ -60,22 +60,18 @@ export function Footer({ config }: { config: PrismaJson.GlobalConfigData }) {
         {/* ── MOBILE ── Figma: 320px content block, centred in the viewport */}
         <div className="w-full max-w-80 mx-auto flex flex-col gap-10 pt-16 pb-10 lg:hidden">
 
-          {/* Logo + tagline */}
+          {/* Logo */}
           <div className="flex flex-col gap-2.5">
             <Link href={logo.href}>
               <Image
                 src={logo.src}
                 alt={logo.alt}
-                width={144}
-                height={32}
+                width={200}
+                height={48}
                 priority
-                unoptimized
-                className="w-36 h-8 object-contain"
+                className="w-50 h-12 object-contain"
               />
             </Link>
-            <p className="text-white text-base font-medium font-montserrat leading-6">
-              {footer.tagline}
-            </p>
           </div>
 
           {/* Link columns */}
@@ -103,22 +99,18 @@ export function Footer({ config }: { config: PrismaJson.GlobalConfigData }) {
         {/* ── DESKTOP ── */}
         <div className="hidden lg:flex flex-col">
 
-          {/* Logo + tagline */}
+          {/* Logo */}
           <div className="pt-30 flex flex-col gap-4">
             <Link href={logo.href}>
               <Image
                 src={logo.src}
                 alt={logo.alt}
-                width={192}
-                height={40}
+                width={260}
+                height={64}
                 priority
-                unoptimized
-                className="w-48 h-10 object-contain"
+                className="w-65 h-auto object-contain"
               />
             </Link>
-            <p className="text-white text-base font-medium font-montserrat leading-6">
-              {footer.tagline}
-            </p>
           </div>
 
           {/* Link columns — Figma pairs the last four groups into two stacked

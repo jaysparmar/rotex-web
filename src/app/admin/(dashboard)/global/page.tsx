@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { PanelTop, PanelBottom, LayoutPanelLeft } from "lucide-react";
+import { PanelTop, PanelBottom, LayoutPanelLeft, MessageCircle, Bot, Construction } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Breadcrumb } from "@/components/admin/breadcrumb";
 
@@ -21,6 +21,24 @@ const SECTIONS = [
     label: "Admin Panel",
     description: "Sidebar logo for the admin panel itself — separate light and dark theme images.",
     icon: LayoutPanelLeft,
+  },
+  {
+    key: "whatsapp",
+    label: "WhatsApp Button",
+    description: "Floating WhatsApp button shown in the bottom-right corner of every public page.",
+    icon: MessageCircle,
+  },
+  {
+    key: "ask-ai",
+    label: "Ask AI Button",
+    description: "Floating Ask AI button that opens an iframe panel on every public page.",
+    icon: Bot,
+  },
+  {
+    key: "maintenance",
+    label: "Maintenance Mode",
+    description: "Take the public site offline with a branded holding page while you work.",
+    icon: Construction,
   },
 ];
 

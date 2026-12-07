@@ -15,9 +15,11 @@ const GLOBAL_CONFIG: PrismaJson.GlobalConfigData = {
         label: "Products",
         href: "/products",
         enabled: true,
-        // Mega menu intentionally off — product categories aren't client-approved yet.
-        // Switch to "Product Categories (live data)" in admin once they are.
-        megaMenu: null,
+        megaMenuSource: {
+          type: "products",
+          selectedIds: ["Solenoid Valve", "Angle Seat Valve"],
+          cta: { text: "Talk to experts to choose the right product", href: "/contact" },
+        },
       },
       {
         id: "nav_002",
@@ -115,6 +117,7 @@ const GLOBAL_CONFIG: PrismaJson.GlobalConfigData = {
             { groups: [{ heading: "Blogs", href: "/blogs", description: "Expert insights for modern industries" }] },
             { groups: [{ heading: "News & Updates", href: "/news-updates", description: "Update with Latest Trends & Technology" }] },
             { groups: [{ heading: "Case Studies", href: "/case-studies", description: "Update with Latest Trends & Technology" }] },
+            { groups: [{ heading: "CSR", href: "/csr", description: "Our commitment to communities and sustainability" }] },
           ],
           image: "/mega-menu/stay-informed.png",
           imageCaption: "ISRO's Mahendragiri Facility",
@@ -200,6 +203,7 @@ const GLOBAL_CONFIG: PrismaJson.GlobalConfigData = {
           { label: "Blogs", href: "/blogs" },
           { label: "News & Updates", href: "/news-updates" },
           { label: "Case Studies", href: "/case-studies" },
+          { label: "CSR", href: "/csr" },
         ],
       },
     ],
@@ -275,8 +279,11 @@ const HOME_SEO = {
   title: "Rotex | Flow Control. Where It Matters Most.",
   description:
     "Engineered flow control solutions that reduce downtime, enhance safety, and ensure uninterrupted operations across critical industries.",
-  og_image: { src: "https://cdn.rotex.com/og/home.jpg", alt: "Rotex — Flow Control Solutions" },
+  keywords: [],
+  ogImage: { src: "https://cdn.rotex.com/og/home.jpg", alt: "Rotex — Flow Control Solutions" },
   canonical: "https://www.rotex.com",
+  noindex: false,
+  schema: "",
 };
 
 const SECTIONS: { key: string; order: number; data: unknown }[] = [
@@ -430,10 +437,10 @@ async function main() {
     create: { id: "global", data: GLOBAL_CONFIG },
   });
 
-  await prisma.homeSeo.upsert({
-    where: { id: "home" },
+  await prisma.seoPage.upsert({
+    where: { key: "home" },
     update: { data: HOME_SEO },
-    create: { id: "home", data: HOME_SEO },
+    create: { key: "home", data: HOME_SEO },
   });
 
   for (const partner of PARTNERS) {

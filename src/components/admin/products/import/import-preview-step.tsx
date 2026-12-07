@@ -27,7 +27,7 @@ export function ImportPreviewStep({
   onRefreshPreview,
   onCommit,
 }: {
-  summary: VariableImportSummary | null;
+  summary: (VariableImportSummary & { downloads?: { rowsWithLinks: number; totalLinks: number } | null }) | null;
   loading: boolean;
   committing: boolean;
   committedResult: {
@@ -35,6 +35,11 @@ export function ImportPreviewStep({
     createdVariantCount: number;
     updatedVariantCount: number;
     createdAttributeValueCount: number;
+    createdIndustryCount?: number;
+    createdSubIndustryCount?: number;
+    createdCategoryCount?: number;
+    updatedTargetCount?: number;
+    addedEntryCount?: number;
   } | null;
   onBack: () => void;
   onRefreshPreview: () => void;
@@ -43,6 +48,10 @@ export function ImportPreviewStep({
   if (loading || !summary) {
     return (
       <Card>
+        <CardHeader>
+          <CardTitle>Preview</CardTitle>
+          <CardDescription>Nothing is written to the database until you confirm.</CardDescription>
+        </CardHeader>
         <CardContent className="py-10 text-center text-sm text-muted-foreground">
           Analyzing spreadsheet...
         </CardContent>
@@ -63,6 +72,21 @@ export function ImportPreviewStep({
             <StatTile label="Variants created" value={committedResult.createdVariantCount} />
             <StatTile label="Variants updated" value={committedResult.updatedVariantCount} />
             <StatTile label="Attribute values added" value={committedResult.createdAttributeValueCount} />
+            {committedResult.createdIndustryCount != null && (
+              <StatTile label="Industries created" value={committedResult.createdIndustryCount} />
+            )}
+            {committedResult.createdSubIndustryCount != null && (
+              <StatTile label="Sub-industries created" value={committedResult.createdSubIndustryCount} />
+            )}
+            {committedResult.createdCategoryCount != null && (
+              <StatTile label="Download categories created" value={committedResult.createdCategoryCount} />
+            )}
+            {committedResult.updatedTargetCount != null && (
+              <StatTile label="Products/variants with downloads" value={committedResult.updatedTargetCount} />
+            )}
+            {committedResult.addedEntryCount != null && (
+              <StatTile label="Downloads attached" value={committedResult.addedEntryCount} />
+            )}
           </div>
           <Link href="/admin/products">
             <Button type="button" size="sm">
@@ -83,7 +107,7 @@ export function ImportPreviewStep({
     <div className="space-y-4">
       <Card>
         <CardHeader>
-          <CardTitle>6. Preview</CardTitle>
+          <CardTitle>Preview</CardTitle>
           <CardDescription>Nothing is written to the database until you confirm.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -93,6 +117,65 @@ export function ImportPreviewStep({
             <StatTile label="Variants to create" value={summary.variantsToCreate} />
             <StatTile label="Variants to update" value={summary.variantsToUpdate} />
           </div>
+
+          {summary.downloads && (
+            <div className="space-y-1.5">
+              <div className="text-sm font-medium">Downloads</div>
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                <StatTile label="Rows with links" value={summary.downloads.rowsWithLinks} />
+                <StatTile label="Links detected" value={summary.downloads.totalLinks} />
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Exact attach/dedup results (including any newly created categories) are shown after Import.
+              </p>
+            </div>
+          )}
+
+          {summary.images && (
+            <div className="space-y-1.5">
+              <div className="text-sm font-medium">Variant images</div>
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                <StatTile label="Rows with an image path" value={summary.images.rowsWithPath} />
+                <StatTile label="Rows matched to a photo" value={summary.images.matchedRows} />
+              </div>
+              {summary.images.missing.length > 0 && (
+                <details className="text-xs">
+                  <summary className="cursor-pointer text-amber-600">
+                    {summary.images.missing.length} path{summary.images.missing.length === 1 ? "" : "s"} with no
+                    photo — those variants are imported without an image
+                  </summary>
+                  <ul className="mt-2 max-h-40 space-y-0.5 overflow-auto font-mono text-muted-foreground">
+                    {summary.images.missing.slice(0, LIST_DISPLAY_LIMIT).map((m) => (
+                      <li key={m} className="break-all">
+                        {m}
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              )}
+            </div>
+          )}
+
+          {(summary.newIndustries.length > 0 || summary.newSubIndustries.length > 0) && (
+            <div className="space-y-1.5">
+              <div className="text-sm font-medium">New industries/sub-industries that will be created</div>
+              <div className="flex flex-wrap gap-1.5">
+                {summary.newIndustries.map((i, idx) => (
+                  <Badge key={`industry-${idx}`} variant="outline">
+                    Industry: {i.name} ({i.reference})
+                  </Badge>
+                ))}
+                {summary.newSubIndustries.map((s, idx) => (
+                  <Badge key={`subindustry-${idx}`} variant="outline">
+                    Sub-Industry: {s.name} ({s.reference})
+                  </Badge>
+                ))}
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Created with bare-minimum content — flesh them out afterward in the Industries admin section.
+              </p>
+            </div>
+          )}
 
           {summary.newAttributeValues.length > 0 && (
             <div className="space-y-1.5">

@@ -63,7 +63,7 @@ export function LearnSection({ heading = "Resources", tabs = defaultTabs }: Lear
       <div className="container">
 
         {/* Heading — Figma mobile: 24px / leading-8 */}
-        <h2 className="font-montserrat font-medium lg:font-normal text-2xl lg:text-4xl leading-8 lg:leading-10 mb-5 lg:mb-6">
+        <h2 className="font-montserrat font-medium text-2xl lg:text-4xl leading-8 lg:leading-10 mb-5 lg:mb-6">
           <span className="text-gradient-orange-dark">{heading}</span>
         </h2>
 
@@ -101,14 +101,14 @@ export function LearnSection({ heading = "Resources", tabs = defaultTabs }: Lear
             aria-label="Previous"
             className="size-10 rounded-full bg-orange-600/10 outline-1 -outline-offset-1 outline-stone-200 flex items-center justify-center hover:outline-orange-600 transition-colors duration-150"
           >
-            <RotexArrow size={7} className="rotate-180 text-red-600" />
+            <RotexArrow size={7} className="rotate-180 text-[#EF3E23]" />
           </button>
           <button
             onClick={() => scrollByCard(1)}
             aria-label="Next"
             className="size-10 rounded-full bg-orange-600/10 outline-1 -outline-offset-1 outline-stone-200 flex items-center justify-center hover:outline-orange-600 transition-colors duration-150"
           >
-            <RotexArrow size={7} className="text-red-600" />
+            <RotexArrow size={7} className="text-[#EF3E23]" />
           </button>
         </div>
 

@@ -4,18 +4,15 @@ import { useEffect, useState } from "react";
 import { useFormContext } from "react-hook-form";
 import { useTheme } from "next-themes";
 import { Editor } from "@tinymce/tinymce-react";
-import { marked } from "marked";
 import "@/components/admin/resources/tinymce-theme.css";
 import { Field } from "@/components/admin/form-fields";
-
-function looksLikeHtml(value: string): boolean {
-  return /<[a-z][\s\S]*>/i.test(value);
-}
+import { adminFetch } from "@/lib/admin-fetch";
+import { toRichHtml } from "@/lib/rich-text";
 
 export function RichTextField({ name, label }: { name: string; label: string }) {
   const form = useFormContext();
   const raw = form.getValues(name) as string;
-  const initialValue = raw && !looksLikeHtml(raw) ? (marked.parse(raw, { async: false }) as string) : raw;
+  const initialValue = toRichHtml(raw);
   const { resolvedTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
 
@@ -66,7 +63,7 @@ export function RichTextField({ name, label }: { name: string; label: string }) 
           images_upload_handler: async (blobInfo) => {
             const formData = new FormData();
             formData.append("file", blobInfo.blob(), blobInfo.filename());
-            const res = await fetch("/api/admin/upload", { method: "POST", body: formData });
+            const res = await adminFetch("/api/admin/upload", { method: "POST", body: formData });
             const json = await res.json();
             if (!json.success) throw new Error(json.error?.message ?? "Upload failed");
             return json.data.url as string;

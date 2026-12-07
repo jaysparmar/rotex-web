@@ -12,82 +12,67 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { TextField, FieldGrid, SwitchField, SelectField } from "@/components/admin/form-fields";
-import { MediaField } from "@/components/admin/media-field";
+import { TextField, SelectField } from "@/components/admin/form-fields";
 import { DocumentField } from "@/components/admin/document-field";
 import { useSaveAction } from "@/hooks/use-save-action";
-import { createDownloadItem, updateDownloadItem } from "@/app/admin/(dashboard)/downloads/actions";
 import { DOWNLOAD_TABS } from "@/lib/downloads-data";
+import { createDownload, updateDownload } from "@/app/admin/(dashboard)/downloads/actions";
 
 type DownloadFormValues = {
-  tab: string;
   title: string;
-  language: string;
-  fileType: string;
-  fileSizeLabel: string;
+  categoryId: string;
+  tab: string;
   file: { src: string };
-  image: { src: string };
-  product: string;
-  subCategory: string;
-  productCertificateType: string;
-  qmsCertificateType: string;
-  industry: string;
-  published: boolean;
 };
 
-type DownloadItem = {
-  id: string;
-  tab: string;
-  title: string;
-  language: string;
-  fileType: string;
-  fileSizeLabel: string;
-  fileUrl: string;
-  image: string;
-  product: string;
-  subCategory: string;
-  productCertificateType: string;
-  qmsCertificateType: string;
-  industry: string;
-  published: boolean;
-};
-
-export function DownloadFormDialog({ item, trigger }: { item?: DownloadItem; trigger: React.ReactNode }) {
+export function DownloadFormDialog({
+  download,
+  categories,
+  trigger,
+}: {
+  download?: { id: string; title: string; categoryId: string; tab: string | null; fileUrl: string };
+  categories: { id: string; name: string }[];
+  trigger: React.ReactNode;
+}) {
   const [open, setOpen] = useState(false);
   const form = useForm<DownloadFormValues>({
     defaultValues: {
-      tab: item?.tab ?? DOWNLOAD_TABS[0].id,
-      title: item?.title ?? "",
-      language: item?.language ?? "English",
-      fileType: item?.fileType ?? "PDF",
-      fileSizeLabel: item?.fileSizeLabel ?? "",
-      file: { src: item?.fileUrl ?? "" },
-      image: { src: item?.image ?? "" },
-      product: item?.product ?? "",
-      subCategory: item?.subCategory ?? "",
-      productCertificateType: item?.productCertificateType ?? "",
-      qmsCertificateType: item?.qmsCertificateType ?? "",
-      industry: item?.industry ?? "",
-      published: item?.published ?? true,
+      title: download?.title ?? "",
+      categoryId: download?.categoryId ?? "",
+      tab: download?.tab ?? DOWNLOAD_TABS[0].id,
+      file: { src: download?.fileUrl ?? "" },
     },
   });
   const { pending, error, run } = useSaveAction();
+  const categoryIdValue = form.watch("categoryId");
 
   function onSubmit(values: DownloadFormValues) {
-    const { file, image, ...rest } = values;
-    const payload = { ...rest, fileUrl: file.src, image: image.src };
+    if (!values.categoryId) {
+      toast.error("Choose a category");
+      return;
+    }
+    const payload = {
+      title: values.title,
+      fileUrl: values.file.src,
+      tab: values.tab || null,
+      categoryId: values.categoryId,
+    };
+    if (!payload.fileUrl) {
+      toast.error("Choose a file to upload");
+      return;
+    }
     run(async () => {
       try {
-        if (item) {
-          await updateDownloadItem(item.id, payload);
+        if (download) {
+          await updateDownload(download.id, payload);
         } else {
-          await createDownloadItem(payload);
+          await createDownload(payload);
         }
       } catch (err) {
-        toast.error(item ? "Failed to update download" : "Failed to add download");
+        toast.error(download ? "Failed to update download" : "Failed to add download");
         throw err;
       }
-      toast.success(item ? "Download updated" : "Download added");
+      toast.success(download ? "Download updated" : "Download added");
       setOpen(false);
       form.reset();
     });
@@ -96,41 +81,29 @@ export function DownloadFormDialog({ item, trigger }: { item?: DownloadItem; tri
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger render={trigger as React.ReactElement} />
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
+      <DialogContent>
         <DialogHeader>
-          <DialogTitle>{item ? "Edit Download" : "Add Download"}</DialogTitle>
+          <DialogTitle>{download ? "Edit Download" : "Add Download"}</DialogTitle>
         </DialogHeader>
 
         <FormProvider {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+            <TextField label="Title" {...form.register("title", { required: true })} />
             <SelectField
               label="Category"
+              options={categories.map((c) => ({ value: c.id, label: c.name }))}
+              placeholder="Choose category..."
+              value={categoryIdValue}
+              onChange={(e) => form.setValue("categoryId", e.target.value)}
+            />
+            {!categoryIdValue && <p className="text-sm text-destructive">Category is required.</p>}
+            <SelectField
+              label="Downloads Page Section"
               options={DOWNLOAD_TABS.map((t) => ({ value: t.id, label: t.label }))}
-              defaultValue={item?.tab ?? DOWNLOAD_TABS[0].id}
-              {...form.register("tab", { required: true })}
+              value={form.watch("tab")}
+              onChange={(e) => form.setValue("tab", e.target.value)}
             />
-            <TextField label="Title" {...form.register("title", { required: true })} />
-            <FieldGrid>
-              <TextField label="Language" {...form.register("language")} />
-              <TextField label="File Type (e.g. PDF)" {...form.register("fileType")} />
-            </FieldGrid>
-            <TextField label="File Size Label (e.g. 1.28 MB)" {...form.register("fileSizeLabel")} />
             <DocumentField name="file" label="Download File" />
-            <MediaField name="image" mediaType="image" showAlt={false} />
-            <FieldGrid>
-              <TextField label="Product" {...form.register("product")} />
-              <TextField label="Sub Category" {...form.register("subCategory")} />
-            </FieldGrid>
-            <FieldGrid>
-              <TextField label="Product Certificate Type" {...form.register("productCertificateType")} />
-              <TextField label="QMS Certificate Type" {...form.register("qmsCertificateType")} />
-            </FieldGrid>
-            <TextField label="Industry" {...form.register("industry")} />
-            <SwitchField
-              label="Published"
-              checked={form.watch("published")}
-              onCheckedChange={(v) => form.setValue("published", v)}
-            />
             {error && <p className="text-sm text-destructive">{error}</p>}
             <DialogFooter>
               <Button type="submit" disabled={pending}>

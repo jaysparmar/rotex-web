@@ -2,7 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { useForm, FormProvider, useFieldArray } from "react-hook-form";
-import { TextField, TextAreaField, FieldGrid, RepeaterItem, AddButton } from "@/components/admin/form-fields";
+import { TextField, TextAreaField, FieldGrid, RepeaterItem, AddButton, Field } from "@/components/admin/form-fields";
+import { Input } from "@/components/ui/input";
 import { ImageUrlField } from "@/components/admin/image-url-field";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { SaveBar } from "@/components/admin/section-form-shell";
@@ -13,6 +14,7 @@ import { createSubIndustry, updateSubIndustry } from "@/app/admin/(dashboard)/in
 
 type Partner = { id: string; name: string; logo: string };
 type Story = { id: string; quote: string; author: string; company: string; image: string };
+type CategoryOption = { id: string; name: string; image: string | null };
 type CardItem = { title: string; description: string };
 
 type FormValues = {
@@ -21,13 +23,14 @@ type FormValues = {
   description: string;
   image: string;
   mobileImage: string;
+  importReference: string;
   partnerIds: string[];
   storyIds: string[];
   challengesTitle: string;
   challenges: CardItem[];
   solutionsTitle: string;
   solutions: CardItem[];
-  // recommendedProducts: string; // TODO: re-enable once wired to the real Product catalog
+  recommendedProducts: string[];
 };
 
 type SubIndustryInput = {
@@ -37,13 +40,14 @@ type SubIndustryInput = {
   description: string;
   image: string | null;
   mobileImage: string | null;
+  importReference: string | null;
   partnerIds: unknown;
   storyIds: unknown;
   challengesTitle: string;
   solutionsTitle: string;
   challenges: unknown;
   solutions: unknown;
-  // recommendedProducts: unknown; // TODO: re-enable once wired to the real Product catalog
+  recommendedProducts: unknown;
 };
 
 export function SubIndustryEditForm({
@@ -52,12 +56,14 @@ export function SubIndustryEditForm({
   subIndustry,
   allPartners,
   allStories,
+  categories,
 }: {
   industryId: string;
   industryName: string;
   subIndustry?: SubIndustryInput;
   allPartners: Partner[];
   allStories: Story[];
+  categories: CategoryOption[];
 }) {
   const router = useRouter();
 
@@ -68,19 +74,21 @@ export function SubIndustryEditForm({
       description: subIndustry?.description ?? "",
       image: subIndustry?.image ?? "",
       mobileImage: subIndustry?.mobileImage ?? "",
+      importReference: subIndustry?.importReference ?? "",
       partnerIds: (subIndustry?.partnerIds as string[] | null) ?? [],
       storyIds: (subIndustry?.storyIds as string[] | null) ?? [],
       challengesTitle: subIndustry?.challengesTitle ?? "",
       challenges: (subIndustry?.challenges as CardItem[] | null) ?? [],
       solutionsTitle: subIndustry?.solutionsTitle ?? "",
       solutions: (subIndustry?.solutions as CardItem[] | null) ?? [],
-      // recommendedProducts: toLines(subIndustry?.recommendedProducts), // TODO: re-enable once wired to the real Product catalog
+      recommendedProducts: (subIndustry?.recommendedProducts as string[] | null) ?? [],
     },
   });
   const { pending, error, success, run } = useSaveAction();
 
   const selectedPartnerIds = form.watch("partnerIds");
   const selectedStoryIds = form.watch("storyIds");
+  const selectedProductCategoryIds = form.watch("recommendedProducts");
   const challengesArray = useFieldArray({ control: form.control, name: "challenges" });
   const solutionsArray = useFieldArray({ control: form.control, name: "solutions" });
 
@@ -94,6 +102,11 @@ export function SubIndustryEditForm({
     form.setValue("storyIds", checked ? [...current, id] : current.filter((s) => s !== id));
   }
 
+  function toggleProductCategory(id: string, checked: boolean) {
+    const current = form.getValues("recommendedProducts");
+    form.setValue("recommendedProducts", checked ? [...current, id] : current.filter((c) => c !== id));
+  }
+
   function onSubmit(values: FormValues) {
     const data = {
       name: values.name,
@@ -101,13 +114,14 @@ export function SubIndustryEditForm({
       description: values.description,
       image: values.image,
       mobileImage: values.mobileImage,
+      importReference: values.importReference.trim() || null,
       partnerIds: values.partnerIds,
       storyIds: values.storyIds,
       challengesTitle: values.challengesTitle,
       solutionsTitle: values.solutionsTitle,
       challenges: values.challenges,
       solutions: values.solutions,
-      // recommendedProducts: fromLines(values.recommendedProducts), // TODO: re-enable once wired to the real Product catalog
+      recommendedProducts: values.recommendedProducts,
     };
 
     run(async () => {
@@ -136,6 +150,12 @@ export function SubIndustryEditForm({
             <TextAreaField label="Description" {...form.register("description")} />
             <ImageUrlField name="image" label="Banner Image" />
             <ImageUrlField name="mobileImage" label="Banner Image (Mobile)" />
+            <Field label="Import Reference">
+              <Input {...form.register("importReference")} className="h-9" />
+              <p className="text-xs text-muted-foreground">
+                Optional code used to match this sub-industry to a spreadsheet column during bulk product import.
+              </p>
+            </Field>
           </CardContent>
         </Card>
 
@@ -157,7 +177,7 @@ export function SubIndustryEditForm({
         <Card>
           <CardHeader>
             <CardTitle>Application</CardTitle>
-            <CardDescription>Cards shown in the left column of the challenges vs. solutions section.</CardDescription>
+            <CardDescription>Cards shown in the left column of the applications v/s why choose Rotex section.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <TextField label="Application Title" {...form.register("challengesTitle")} />
@@ -198,24 +218,24 @@ export function SubIndustryEditForm({
           </CardContent>
         </Card>
 
-        {/* TODO: re-enable once recommended products are wired to the real Product catalog
         <Card>
           <CardHeader>
             <CardTitle>Recommended Products</CardTitle>
+            <CardDescription>
+              Pick which product categories show in the &quot;Products recommended for you&quot; swiper on this
+              sub-industry page. Sourced live from Categories — edit a category&apos;s image/name at Admin →
+              Categories.
+            </CardDescription>
           </CardHeader>
           <CardContent>
-            <Controller
-              control={form.control}
-              name="recommendedProducts"
-              render={({ field }) => (
-                <Field label="Recommended Products (one per line)">
-                  <Textarea {...field} rows={4} />
-                </Field>
-              )}
+            <ItemPickerGrid
+              items={categories.map((c) => ({ id: c.id, image: c.image ?? "", label: c.name }))}
+              selectedIds={selectedProductCategoryIds}
+              onToggle={toggleProductCategory}
+              emptyMessage="No categories with products yet."
             />
           </CardContent>
         </Card>
-        */}
 
         <Card>
           <CardHeader>

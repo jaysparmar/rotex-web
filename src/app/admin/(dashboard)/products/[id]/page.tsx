@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { ProductEditForm } from "@/components/admin/products/product-edit-form";
 import { ProductDetailHeader } from "@/components/admin/products/product-detail-header";
 import { VariantList } from "@/components/admin/products/variant-list";
-import { getCompanyCategoryTree, getIndustryTree } from "@/lib/products";
+import { getCompanyCategoryTree, getProductFamilyOptions } from "@/lib/products";
 
 export default async function AdminProductDetailPage({
   params,
@@ -16,20 +16,32 @@ export default async function AdminProductDetailPage({
   const { id } = await params;
   const admin = await getAdmin();
 
-  const [product, companies, industries] = await Promise.all([
-    prisma.product.findUnique({
-      where: { id },
-      include: {
-        company: { select: { name: true } },
-        category: { select: { name: true } },
-        variants: { orderBy: { createdAt: "asc" } },
-      },
-    }),
-    getCompanyCategoryTree(companyIdScope(admin)),
-    getIndustryTree(),
-  ]);
+  const [product, companies, productFamilies, downloadCategories, certifications, industryOptions, subIndustryOptions] =
+    await Promise.all([
+      prisma.product.findUnique({
+        where: { id },
+        include: {
+          company: { select: { name: true } },
+          category: { select: { name: true } },
+          variants: { orderBy: { createdAt: "asc" } },
+          industries: { select: { id: true } },
+          subIndustries: { select: { id: true } },
+        },
+      }),
+      getCompanyCategoryTree(companyIdScope(admin)),
+      getProductFamilyOptions(),
+      prisma.downloadCategory.findMany({ orderBy: { name: "asc" } }),
+      prisma.certification.findMany({ orderBy: { name: "asc" } }),
+      prisma.industry.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true } }),
+      prisma.subIndustry.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true } }),
+    ]);
 
   if (!product || !canAccessCompany(admin, product.companyId)) notFound();
+
+  // Keep the saved value selectable even if its Category was since renamed/deleted.
+  const productFamilyOptions = productFamilies.includes(product.productFamily)
+    ? productFamilies
+    : [product.productFamily, ...productFamilies];
 
   return (
     <div className="space-y-6">
@@ -52,11 +64,19 @@ export default async function AdminProductDetailPage({
               { label: product.name },
             ]}
           />
-          <ProductDetailHeader id={product.id} name={product.name} modelNumber={product.modelNumber} />
+          <ProductDetailHeader id={product.id} name={product.name} modelNumber={product.modelNumber} slug={product.slug} />
         </div>
       </div>
 
-      <ProductEditForm product={product} companies={companies} industries={industries} />
+      <ProductEditForm
+        product={product}
+        companies={companies}
+        productFamilies={productFamilyOptions}
+        downloadCategories={downloadCategories}
+        certificationOptions={certifications.map((c) => c.name)}
+        industryOptions={industryOptions}
+        subIndustryOptions={subIndustryOptions}
+      />
 
       {product.productType === "variable" && <VariantList productId={product.id} variants={product.variants} />}
     </div>

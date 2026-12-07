@@ -13,8 +13,17 @@ type IndustryData = {
   description: string;
   sectionTitle: string;
   overview: string;
+  importReference?: string | null;
   stats: { value: string; suffix?: string; label: string }[];
   whyChoose: { title: string; highlight: string; cards: { title: string; description: string }[] };
+  useSubIndustries: boolean;
+  partnerIds: string[];
+  storyIds: string[];
+  challengesTitle: string;
+  solutionsTitle: string;
+  challenges: { title: string; description: string }[];
+  solutions: { title: string; description: string }[];
+  recommendedProducts: string[];
 };
 
 type SubIndustryData = {
@@ -23,12 +32,14 @@ type SubIndustryData = {
   description: string;
   image?: string;
   mobileImage?: string;
+  importReference?: string | null;
   partnerIds: string[];
   storyIds: string[];
   challengesTitle: string;
   solutionsTitle: string;
   challenges: { title: string; description: string }[];
   solutions: { title: string; description: string }[];
+  recommendedProducts: string[];
 };
 
 function revalidateIndustry(slug: string) {
@@ -62,7 +73,6 @@ export async function createSubIndustry(industryId: string, data: SubIndustryDat
   const subIndustry = await prisma.subIndustry.create({
     data: {
       ...data,
-      recommendedProducts: [],
       industryId,
     },
   });

@@ -1,38 +1,36 @@
 "use client";
 
-import { useForm, FormProvider, useFieldArray } from "react-hook-form";
+import Link from "next/link";
+import { useForm, FormProvider, useWatch } from "react-hook-form";
 import { SectionMeta, SaveBar } from "@/components/admin/section-form-shell";
-import { TextField, TextAreaField, SwitchField, RepeaterItem, AddButton, FieldGrid } from "@/components/admin/form-fields";
+import { TextField, FieldGrid } from "@/components/admin/form-fields";
+import { OrderedCheckboxPicker } from "@/components/admin/ordered-checkbox-picker";
 import { useSaveAction } from "@/hooks/use-save-action";
 import { saveHomeSection } from "@/app/admin/(dashboard)/home/actions";
 
-type ProductCard = {
-  id: string;
-  published: boolean;
-  slug: string;
-  name: string;
-  description: string;
-  image: { src: string; alt: string };
-};
+type CategoryOption = { id: string; name: string; slug: string };
+
 type FormValues = {
   enabled: boolean;
   heading: { title: string };
   cta: { label: string; href: string };
-  products: ProductCard[];
+  categoryIds: string[];
 };
 
 export function ProductsForm({
   initialEnabled,
   initialData,
+  categories,
 }: {
   initialEnabled: boolean;
   initialData: Omit<FormValues, "enabled">;
+  categories: CategoryOption[];
 }) {
   const form = useForm<FormValues>({
-    defaultValues: { enabled: initialEnabled, ...initialData },
+    defaultValues: { enabled: initialEnabled, ...initialData, categoryIds: initialData.categoryIds ?? [] },
   });
-  const { fields, append, remove } = useFieldArray({ control: form.control, name: "products" });
   const { pending, error, success, run } = useSaveAction();
+  const selected: string[] = useWatch({ control: form.control, name: "categoryIds" }) ?? [];
 
   function onSubmit(values: FormValues) {
     const { enabled, ...data } = values;
@@ -50,40 +48,21 @@ export function ProductsForm({
           <TextField label="CTA Href" {...form.register("cta.href")} />
         </FieldGrid>
 
-        <div className="space-y-4">
-          {fields.map((field, i) => (
-            <RepeaterItem key={field.id} title={`Product ${i + 1}`} onRemove={() => remove(i)}>
-              <SwitchField
-                label="Published"
-                checked={form.watch(`products.${i}.published`)}
-                onCheckedChange={(v) => form.setValue(`products.${i}.published`, v)}
-              />
-              <FieldGrid>
-                <TextField label="Slug" {...form.register(`products.${i}.slug`)} />
-                <TextField label="Name" {...form.register(`products.${i}.name`)} />
-              </FieldGrid>
-              <TextAreaField label="Description" {...form.register(`products.${i}.description`)} />
-              <FieldGrid>
-                <TextField label="Image Src" {...form.register(`products.${i}.image.src`)} />
-                <TextField label="Image Alt" {...form.register(`products.${i}.image.alt`)} />
-              </FieldGrid>
-            </RepeaterItem>
-          ))}
+        <p className="text-xs text-muted-foreground">
+          Cards shown are pulled live from Categories (name, description, image, slug) — pick which ones show
+          here and their order. Edit a category&apos;s content at{" "}
+          <Link href="/admin/categories" className="underline">
+            Admin → Categories
+          </Link>
+          .
+        </p>
 
-          <AddButton
-            label="Add Product"
-            onClick={() =>
-              append({
-                id: `prod_${Date.now()}`,
-                published: true,
-                slug: "",
-                name: "",
-                description: "",
-                image: { src: "", alt: "" },
-              })
-            }
-          />
-        </div>
+        <OrderedCheckboxPicker
+          items={categories.map((c) => ({ id: c.id, label: c.name, meta: `/${c.slug}` }))}
+          selected={selected}
+          onChange={(ids) => form.setValue("categoryIds", ids)}
+          emptyMessage="No categories yet. Add some under Admin → Companies first."
+        />
 
         <SaveBar pending={pending} error={error} success={success} />
       </form>

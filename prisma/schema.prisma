@@ -19,8 +19,10 @@ model AdminUser {
   email     String   @unique
   password  String
   name      String?
-  /// "SUPERADMIN" | "COMPANY_ADMIN"
-  role        String             @default("COMPANY_ADMIN")
+  /// "SUPERADMIN" | "COMPANY_ADMIN". Defaults to SUPERADMIN so admins that existed before roles
+  /// keep full access even when the schema is applied with `prisma db push` (no data migration).
+  /// New users get an explicit role from `npm run admin:user`.
+  role        String             @default("SUPERADMIN")
   /// JSON array of permission keys (see src/lib/permissions.ts). Ignored for SUPERADMIN.
   permissions String             @default("[\"products\",\"categories\",\"media\"]")
   companies   AdminUserCompany[]
@@ -43,9 +45,15 @@ model Product {
   slug        String  @unique
   name        String
   image       String?
+  /// [StringList]
+  images      Json    @default("[]")
 
   productFamily String // "Solenoid Valves" | "Angle Seat Valves" | "Automotive Solutions" | "CTIS Actuators" | "Positioners"
   productType   String // "simple" | "variable"
+
+  // Manual display order (admin-set) — lower shows first, on both the
+  // admin list and the storefront.
+  order Int @default(0)
 
   company   Company @relation(fields: [companyId], references: [id], onDelete: Restrict)
   companyId String
@@ -56,18 +64,14 @@ model Product {
   subCategory   SubCategory? @relation(fields: [subCategoryId], references: [id], onDelete: SetNull)
   subCategoryId String?
 
-  industry   Industry? @relation(fields: [industryId], references: [id], onDelete: SetNull)
-  industryId String?
-
-  subIndustry   SubIndustry? @relation(fields: [subIndustryId], references: [id], onDelete: SetNull)
-  subIndustryId String?
-
-  industriesServed String?
+  industries    Industry[]
+  subIndustries SubIndustry[]
 
   // Simple-product content (used when productType === "simple")
   /// [StringList]
   certificates Json @default("[]")
   features     String?
+  description  String?
   /// [SpecList]
   specifications Json @default("[]")
   /// [DownloadList]
@@ -90,12 +94,20 @@ model ProductVariant {
   minOperatingTemp String?
   maxOperatingTemp String?
   flowFactor       String?
+  power            String?
+
+  // Variant-specific photo (set by the product import from the images zip).
+  image String?
+
+  industries    Industry[]
+  subIndustries SubIndustry[]
 
   // Same content shape as Product's simple-product fields, but per-variant
   // (used when productType === "variable")
   /// [StringList]
   certificates Json @default("[]")
   features     String?
+  description  String?
   /// [SpecList]
   specifications Json @default("[]")
   /// [DownloadList]
@@ -104,12 +116,12 @@ model ProductVariant {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  @@unique([productId, size, variantType, orifice, minOperatingTemp, maxOperatingTemp, flowFactor])
+  @@unique([productId, size, variantType, orifice, minOperatingTemp, maxOperatingTemp, flowFactor, power])
 }
 
 model AttributeValue {
   id        String   @id @default(cuid())
-  attribute String // "size" | "variantType" | "orifice" | "minOperatingTemp" | "maxOperatingTemp" | "flowFactor"
+  attribute String // "size" | "variantType" | "orifice" | "minOperatingTemp" | "maxOperatingTemp" | "flowFactor" | "power"
   value     String
   order     Int      @default(0)
   createdAt DateTime @default(now())
@@ -137,6 +149,9 @@ model Category {
   description     String?
   order           Int      @default(0)
   importReference String?
+
+  /// [CategoryFaqs]
+  faqs Json @default("[]")
 
   company   Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
   companyId String
@@ -172,22 +187,45 @@ model SubCategory {
 }
 
 model Industry {
-  id            String   @id @default(cuid())
-  slug          String   @unique
-  name          String
-  bgKey         String?
-  image         String?
-  mobileImage   String?
-  description   String
-  sectionTitle  String
-  overview      String
+  id              String   @id @default(cuid())
+  slug            String   @unique
+  name            String
+  bgKey           String?
+  image           String?
+  mobileImage     String?
+  description     String
+  sectionTitle    String
+  overview        String
+  importReference String?  @unique
   /// [IndustryStats]
   stats         Json
   /// [IndustryWhyChoose]
   whyChoose     Json
 
+  // When true (default, matches existing behavior), this industry is managed via
+  // its Sub-Industries. When false, the direct content fields below are used
+  // instead and rendered straight on the industry page.
+  useSubIndustries Boolean @default(true)
+
+  // Direct content fields (same shape as SubIndustry) — used when useSubIndustries
+  // is false, so the industry can render its own Trusted/Applications/
+  // Recommended Products/Customer Stories sections without a sub-industry.
+  /// [StringList]
+  partnerIds          Json   @default("[]")
+  /// [StringList]
+  storyIds            Json   @default("[]")
+  challengesTitle     String @default("")
+  solutionsTitle      String @default("")
+  /// [CardList]
+  challenges          Json   @default("[]")
+  /// [CardList]
+  solutions           Json   @default("[]")
+  /// [StringList]
+  recommendedProducts Json   @default("[]")
+
   subIndustries SubIndustry[]
   products      Product[]
+  variants      ProductVariant[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -200,6 +238,7 @@ model SubIndustry {
   description         String
   image               String?
   mobileImage         String?
+  importReference     String?  @unique
   /// [StringList]
   partnerIds          Json     @default("[]")
   /// [StringList]
@@ -218,6 +257,7 @@ model SubIndustry {
   industryId String
 
   products Product[]
+  variants ProductVariant[]
 
   createdAt DateTime @default(now())
 
@@ -242,11 +282,34 @@ model Certification {
   updatedAt DateTime @updatedAt
 }
 
+model DownloadCategory {
+  id              String   @id @default(cuid())
+  name            String   @unique
+  importReference String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  downloads       Download[]
+}
+
+model Download {
+  id         String            @id @default(cuid())
+  title      String
+  fileUrl    String
+  tab        String?
+  categoryId String?
+  category   DownloadCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  createdAt  DateTime          @default(now())
+  updatedAt  DateTime          @updatedAt
+}
+
 model Country {
   id             String   @id @default(cuid())
   name           String
   stateOrCity    String?
   partnerCompany String?
+  // Groups this country under one map pin (e.g. "Europe", "CIS Region") —
+  // null keeps the old behavior of one pin per country.
+  region         String?
   lat            Float
   lng            Float
   published      Boolean  @default(true)
@@ -282,9 +345,9 @@ model GlobalConfig {
   updatedAt DateTime @updatedAt
 }
 
-model HomeSeo {
-  id        String   @id @default("home")
-  /// [HomeSeoData]
+model SeoPage {
+  key       String   @id
+  /// [SeoMetaData]
   data      Json
   updatedAt DateTime @updatedAt
 }
@@ -292,6 +355,20 @@ model HomeSeo {
 model AdminConfig {
   id        String   @id @default("admin")
   /// [AdminConfigData]
+  data      Json
+  updatedAt DateTime @updatedAt
+}
+
+model FormConfig {
+  id        String   @id @default("forms")
+  /// [FormConfigData]
+  data      Json
+  updatedAt DateTime @updatedAt
+}
+
+model ProductTypeConfig {
+  id        String   @id @default("product-types")
+  /// [ProductTypeList]
   data      Json
   updatedAt DateTime @updatedAt
 }
@@ -354,12 +431,20 @@ model Resource {
   title     String
   slug      String
   image     String
-  product   String   @default("")
-  industry  String   @default("")
+  /// [GalleryList]
+  gallery   Json     @default("[]")
+  /// [StringList]
+  productIds  Json   @default("[]")
+  /// [StringList]
+  industryIds Json   @default("[]")
   /// [StringList]
   extraTags Json     @default("[]")
+  /// [StringList]
+  relatedIds Json    @default("[]")
   content   String   @default("")
   published Boolean  @default(true)
+  featured  Boolean  @default(false)
+  publishedAt DateTime?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -379,8 +464,10 @@ model Enquiry {
   city         String
   company      String?
   designation  String?
+  quantity     String?
   message      String
-  fileUrl      String?
+  /// [StringList]
+  fileUrls     Json     @default("[]")
   createdAt    DateTime @default(now())
 }
 
@@ -398,7 +485,8 @@ model JobPosting {
   title          String
   category       String
   location       String
-  tag            String
+  /// [StringList]
+  tags           Json     @default("[]")
   employmentType String   @default("Full-time")
   workMode       String   @default("On-site")
   aboutRole      String   @default("")
@@ -408,9 +496,10 @@ model JobPosting {
   whatWeLookFor  Json     @default("[]")
   /// [JobPerks]
   whatYouGet     Json     @default("[]")
-  published      Boolean  @default(true)
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
+  published      Boolean   @default(true)
+  publishedAt    DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
 }
 
 model JobApplication {
@@ -444,22 +533,26 @@ model PartnerToolsSection {
   updatedAt DateTime @updatedAt
 }
 
-model DownloadItem {
-  id                     String   @id @default(cuid())
-  tab                    String
-  title                  String
-  language               String   @default("English")
-  fileType               String   @default("PDF")
-  fileSizeLabel          String   @default("")
-  fileUrl                String
-  image                  String
-  
-  product                String   @default("")
-  subCategory            String   @default("")
-  productCertificateType String   @default("")
-  qmsCertificateType     String   @default("")
-  industry               String   @default("")
-  published              Boolean  @default(true)
-  createdAt              DateTime @default(now())
-  updatedAt              DateTime @updatedAt
+
+// Background job that copies the images referenced by an import sheet out of a zip.
+model ImageImportJob {
+  id             String   @id @default(cuid())
+  status         String // "uploading" | "queued" | "extracting" | "done" | "failed"
+  sourceType     String // "upload" | "server"
+  zipPath        String
+  originalName   String
+  totalBytes     Int      @default(0)
+  uploadedBytes  Int      @default(0)
+  /// [StringList]
+  references     Json     @default("[]")
+  totalItems     Int      @default(0)
+  processedItems Int      @default(0)
+  copiedCount    Int      @default(0)
+  /// [StringMap]
+  resolved       Json     @default("{}")
+  /// [StringList]
+  missing        Json     @default("[]")
+  error          String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
 }

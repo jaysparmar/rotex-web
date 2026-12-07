@@ -24,7 +24,13 @@ export const PERMISSIONS = [
   // Company-scoped
   { key: "media", label: "Media Library", href: "/admin/media", group: "company" },
   { key: "products", label: "Products", href: "/admin/products", group: "company" },
-  { key: "categories", label: "Companies & Categories", href: "/admin/companies", group: "company" },
+  {
+    key: "categories",
+    label: "Companies & Categories",
+    href: "/admin/companies",
+    extraPaths: ["/admin/categories"],
+    group: "company",
+  },
 
   // Global content
   { key: "awards", label: "Awards", href: "/admin/awards", group: "content" },
@@ -36,11 +42,23 @@ export const PERMISSIONS = [
   { key: "job-postings", label: "Job Postings", href: "/admin/job-postings", group: "content" },
   { key: "job-applications", label: "Job Applications", href: "/admin/job-applications", group: "content" },
   { key: "downloads", label: "Downloads", href: "/admin/downloads", group: "content" },
+  { key: "download-categories", label: "Download Categories", href: "/admin/download-categories", group: "content" },
   { key: "customer-stories", label: "Customer Stories", href: "/admin/customer-stories", group: "content" },
   { key: "resources", label: "Resources", href: "/admin/resources", group: "content" },
   { key: "enquiries", label: "Enquiries", href: "/admin/enquiries", group: "content" },
+  { key: "forms", label: "Form Fields", href: "/admin/forms", group: "content" },
+  // Server-side import folder: shared across companies (rename/delete files).
+  { key: "import-files", label: "Import Files", href: "/admin/import-files", group: "content" },
   { key: "global-config", label: "Global Config", href: "/admin/global", group: "content" },
-] as const satisfies readonly { key: string; label: string; href: string; group: PermissionGroup }[];
+  { key: "seo", label: "SEO Settings", href: "/admin/seo", group: "content" },
+] as const satisfies readonly {
+  key: string;
+  label: string;
+  href: string;
+  /** Other admin paths covered by the same permission. */
+  extraPaths?: readonly string[];
+  group: PermissionGroup;
+}[];
 
 export type Permission = (typeof PERMISSIONS)[number]["key"];
 
@@ -73,7 +91,10 @@ export function parsePermissions(raw: string | null | undefined): Permission[] {
 export function permissionForPath(pathname: string): Permission | null | "SUPERADMIN_ONLY" {
   if (pathname === "/admin" || pathname === "/admin/") return null;
   if (pathname.startsWith("/admin/profile") || pathname.startsWith("/admin/login")) return null;
-  const match = PERMISSIONS.find((p) => pathname === p.href || pathname.startsWith(`${p.href}/`));
+  const under = (base: string) => pathname === base || pathname.startsWith(`${base}/`);
+  const match = PERMISSIONS.find(
+    (p) => under(p.href) || ("extraPaths" in p && p.extraPaths.some(under)),
+  );
   return match ? match.key : "SUPERADMIN_ONLY";
 }
 

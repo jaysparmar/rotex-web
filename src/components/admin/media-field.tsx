@@ -6,7 +6,8 @@ import { Upload, Link2, Loader2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Field, TextField } from "@/components/admin/form-fields";
 import { cn } from "@/lib/utils";
-import { ImageLightboxTrigger } from "@/components/admin/image-lightbox";
+import { ImageLightboxTrigger, VideoLightboxTrigger } from "@/components/admin/image-lightbox";
+import { adminFetch } from "@/lib/admin-fetch";
 
 export function MediaField({
   name,
@@ -40,7 +41,7 @@ export function MediaField({
     formData.append("file", file);
 
     try {
-      const res = await fetch("/api/admin/upload", { method: "POST", body: formData });
+      const res = await adminFetch("/api/admin/upload", { method: "POST", body: formData });
       const json = await res.json();
 
       if (!json.success) {
@@ -129,7 +130,13 @@ export function MediaField({
               <img src={src} alt="" className={cn("h-32 w-full", previewFit === "contain" ? "object-contain" : "object-cover")} />
             </ImageLightboxTrigger>
           ) : (
-            <video src={src} className={cn("h-32 w-full", previewFit === "contain" ? "object-contain" : "object-cover")} muted />
+            <VideoLightboxTrigger src={src} className="block w-full">
+              <video
+                src={src}
+                className={cn("h-32 w-full pointer-events-none", previewFit === "contain" ? "object-contain" : "object-cover")}
+                muted
+              />
+            </VideoLightboxTrigger>
           )}
         </div>
       )}

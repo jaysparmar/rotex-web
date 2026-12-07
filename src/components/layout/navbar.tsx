@@ -6,9 +6,10 @@ import { motion, AnimatePresence } from "framer-motion";
 import { usePathname } from "next/navigation";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { GradientButton } from "@/components/ui/gradient-button";
-import { Menu } from "lucide-react";
+import { Menu, ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import { IoChevronDownOutline } from "react-icons/io5";
 import { SearchIcon } from "@/components/ui/icons";
+import { SearchModal } from "@/components/layout/search-modal";
 import { useScrolled } from "@/hooks/use-scrolled";
 
 type CategorySwitcherMenu = PrismaJson.CategorySwitcherMenu;
@@ -17,6 +18,19 @@ type NavItem = PrismaJson.NavItem;
 
 // Pages not built yet — render as disabled text instead of a broken link.
 const DISABLED_HREFS = new Set<string>([]);
+
+// A category-switcher category (e.g. "Oil & Gas") only lists its sub-items
+// (Upstream/Midstream/Downstream) — there was no way to click through to the
+// industry's own landing page, only straight into a sub-industry. Falls back
+// to deriving "/industries/oil-gas" from a sub-item's "/industries/oil-gas/upstream"
+// href when the CMS hasn't set an explicit viewAllHref.
+function categorySwitcherHref(cat: PrismaJson.MegaMenuCategory): string | undefined {
+  if (cat.viewAllHref) return cat.viewAllHref;
+  const firstHref = cat.items[0]?.href;
+  if (!firstHref) return undefined;
+  const segments = firstHref.split("/");
+  return segments.length > 3 ? segments.slice(0, 3).join("/") : firstHref;
+}
 
 function chunk<T>(items: T[], size: number): T[][] {
   if (items.length <= size) return [items];
@@ -45,6 +59,8 @@ function CategorySwitcherPanel({
   const [activeIdx, setActiveIdx] = useState(0);
   const active = config.categories[activeIdx];
 
+  if (!active) return null;
+
   return (
     <div
       className="fixed top-20 lg:top-24 left-0 right-0 z-61 bg-white border-b border-stone-300 shadow-lg flex"
@@ -53,19 +69,24 @@ function CategorySwitcherPanel({
     >
       {/* Left: Category list */}
       <div className="w-72 bg-stone-100 border-r border-stone-300 px-10 py-10 flex flex-col gap-4 shrink-0">
-        {config.categories.map((cat, i) => (
-          <button
-            key={cat.label}
-            onMouseEnter={() => setActiveIdx(i)}
-            className={`px-2.5 py-0.5 text-left border-l-2 text-base font-montserrat leading-6 transition-colors ${
-              i === activeIdx
-                ? "border-red-600 text-red-600 font-semibold"
-                : "border-transparent text-stone-900 font-medium hover:text-stone-600"
-            }`}
-          >
-            {cat.label}
-          </button>
-        ))}
+        {config.categories.map((cat, i) => {
+          const href = categorySwitcherHref(cat);
+          return (
+            <Link
+              key={cat.label}
+              href={href ?? "#"}
+              onMouseEnter={() => setActiveIdx(i)}
+              onClick={onClose}
+              className={`px-2.5 py-0.5 text-left border-l-2 text-base font-montserrat leading-6 transition-colors ${
+                i === activeIdx
+                  ? "border-[#EF3E23] text-[#EF3E23] font-semibold"
+                  : "border-transparent text-stone-900 font-medium hover:text-stone-600"
+              }`}
+            >
+              {cat.label}
+            </Link>
+          );
+        })}
       </div>
 
       {/* Middle: Sub-items */}
@@ -76,13 +97,10 @@ function CategorySwitcherPanel({
               key={item.href}
               href={item.href}
               onClick={onClose}
-              className="group w-64 flex flex-col gap-1"
+              className="group w-64"
             >
-              <span className="text-stone-900 text-base font-medium font-montserrat leading-6 group-hover:text-red-600 transition-colors">
+              <span className="text-stone-900 text-base font-medium font-montserrat leading-6 group-hover:text-[#EF3E23] transition-colors">
                 {item.label}
-              </span>
-              <span className="text-neutral-400 text-xs font-medium font-montserrat leading-5">
-                {item.description}
               </span>
             </Link>
           ))}
@@ -91,7 +109,7 @@ function CategorySwitcherPanel({
           <Link
             href={active.viewAllHref ?? "#"}
             onClick={onClose}
-            className="text-red-600 text-sm font-medium font-montserrat leading-5 hover:underline"
+            className="text-[#EF3E23] text-sm font-medium font-montserrat leading-5 hover:underline"
           >
             {active.viewAllLabel}
           </Link>
@@ -131,11 +149,24 @@ function FlatMegaMenuPanel({
   onMouseLeave: () => void;
   onClose: () => void;
 }) {
-  const defaultImage =
-    config.image ??
-    config.columns.flatMap((c) => c.groups).find((g) => g.image)?.image;
-  const [hoveredImage, setHoveredImage] = useState<string | undefined>(
-    defaultImage,
+  type PanelState = { image?: string; caption?: string; href?: string };
+  // Before any hover, default to the featured blog's image (resolved server-side onto the
+  // Blogs card). Only falls back to the admin's static default image if no blog is featured.
+  const blogsGroup = config.columns.flatMap((c) => c.groups).find((g) => g.href === "/blogs");
+  const defaultPanel: PanelState = blogsGroup?.image
+    ? { image: blogsGroup.image, caption: blogsGroup.imageCaption, href: blogsGroup.imageHref }
+    : { image: config.image, caption: config.imageCaption };
+  const [panel, setPanel] = useState<PanelState>(defaultPanel);
+
+  // A column whose heaviest group splits into multiple sub-columns (>6 items,
+  // e.g. Process Industries) is roughly twice as wide as a plain one — render
+  // those last so the narrow columns before them (e.g. Oil & Gas / Power and
+  // Machine Solutions / Automotive / Rail / Aerospace) land adjacent and can
+  // share a row instead of each wrapping alone with empty space beside them.
+  const isWideColumn = (col: FlatMenu["columns"][number]) =>
+    col.groups.some((g) => (g.items?.length ?? 0) > 6 || g.itemColumns);
+  const orderedColumns = [...config.columns].sort(
+    (a, b) => Number(isWideColumn(a)) - Number(isWideColumn(b))
   );
 
   return (
@@ -145,21 +176,26 @@ function FlatMegaMenuPanel({
       onMouseLeave={onMouseLeave}
     >
       <div className="flex items-stretch">
-        {/* Content columns */}
-        <div className="flex gap-10 py-10 container-left-pad">
-          {config.columns.map((col, colIdx) => (
+        {/* Content columns — flex-1/min-w-0 so this takes only the space left over
+            after the fixed-size image panel, and flex-wrap so a column that doesn't
+            fit on the first row (e.g. Case Studies, or Machine Solutions/Automotive/
+            Rail/Aerospace once Process Industries grows) drops to the next row
+            instead of overlapping the image. */}
+        <div className="flex flex-wrap gap-x-10 gap-y-6 py-10 container-left-pad flex-1 min-w-0">
+          {orderedColumns.map((col, colIdx) => (
             <div
               key={colIdx}
-              className={`flex flex-col gap-11 shrink-0${col.className ? ` ${col.className}` : ""}`}
+              className={`flex flex-col gap-11 shrink-0 ${col.className ?? "min-w-40 lg:min-w-48"}`}
             >
               {col.groups.map((group) => (
                 <div
                   key={group.heading}
                   className="flex flex-col gap-2.5"
                   onMouseEnter={() =>
-                    group.image && setHoveredImage(group.image)
+                    group.image &&
+                    setPanel({ image: group.image, caption: group.imageCaption, href: group.imageHref })
                   }
-                  onMouseLeave={() => setHoveredImage(defaultImage)}
+                  onMouseLeave={() => setPanel(defaultPanel)}
                 >
                   {/* Heading */}
                   {group.href && DISABLED_HREFS.has(group.href) ? (
@@ -173,7 +209,7 @@ function FlatMegaMenuPanel({
                     <Link
                       href={group.href}
                       onClick={onClose}
-                      className="text-stone-900 text-base font-semibold font-montserrat leading-6 hover:text-red-600 transition-colors"
+                      className="text-stone-900 text-base font-semibold font-montserrat leading-6 hover:text-[#EF3E23] transition-colors"
                     >
                       {group.heading}
                     </Link>
@@ -252,122 +288,189 @@ function FlatMegaMenuPanel({
               />
             </div>
           </Link>
-        ) : hoveredImage ? (
-          <div className="w-115 h-87.5 shrink-0 self-start ml-auto relative overflow-hidden">
-            <AnimatePresence mode="sync">
-              <motion.div
-                key={hoveredImage}
-                className="absolute inset-0"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.3, ease: "easeInOut" }}
-              >
-                <Image
-                  src={hoveredImage}
-                  alt={config.imageCaption ?? ""}
-                  fill
-                  className="object-cover"
-                  sizes="350px"
-                  unoptimized
-                />
-              </motion.div>
-            </AnimatePresence>
-            {config.imageCaption && hoveredImage === defaultImage && (
-              <div className="absolute inset-0 bg-linear-to-t from-black/60 to-transparent flex items-end p-5">
-                <span className="text-white text-lg font-semibold font-montserrat leading-5">
-                  {config.imageCaption}
-                </span>
-              </div>
-            )}
-          </div>
+        ) : panel.image ? (
+          <MegaMenuImagePanel
+            src={panel.image}
+            caption={panel.caption}
+            href={panel.href}
+            showCaption
+            onClose={onClose}
+          />
         ) : null}
       </div>
     </div>
   );
 }
 
+function MegaMenuImagePanel({
+  src,
+  caption,
+  href,
+  showCaption,
+  onClose,
+}: {
+  src: string;
+  caption?: string;
+  href?: string;
+  showCaption: boolean;
+  onClose: () => void;
+}) {
+  const content = (
+    <>
+      <AnimatePresence mode="sync">
+        <motion.div
+          key={src}
+          className="absolute inset-0"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.3, ease: "easeInOut" }}
+        >
+          <Image src={src} alt={caption ?? ""} fill className="object-cover" sizes="350px" />
+        </motion.div>
+      </AnimatePresence>
+      {caption && showCaption && (
+        <div className="absolute inset-0 bg-linear-to-t from-black/60 to-transparent flex items-end p-5">
+          <span className="text-white text-lg font-semibold font-montserrat leading-5">{caption}</span>
+        </div>
+      )}
+    </>
+  );
+
+  // Content columns are flex-1/flex-wrap (see FlatMegaMenuPanel) and reflow around
+  // whatever width this takes, so it no longer needs to shrink on laptop widths to
+  // avoid pushing the dropdown wider than the screen — full size from lg upward.
+  // Fixed to aspect-video (matches the 16:9 images admins upload for this panel)
+  // rather than stretching to the content column's height — a taller box was
+  // cropping wide/text-heavy images (e.g. a comparison graphic) down to a
+  // near-square box, cutting off content.
+  const className =
+    "w-72 lg:w-115 aspect-video shrink-0 ml-auto relative overflow-hidden block self-start";
+
+  if (href) {
+    return (
+      <Link href={href} onClick={onClose} className={className}>
+        {content}
+      </Link>
+    );
+  }
+
+  return <div className={className}>{content}</div>;
+}
+
 // ─── Animation constants ──────────────────────────────────────────────────────
 
 const EASE = [0.4, 0, 0.2, 1] as const;
 const DURATION = 0.5;
-const LOGO_DURATION = 0.6;
-
-// ─── Floating Logo ────────────────────────────────────────────────────────────
-
-function FloatingLogo({
-  scrolled,
-  logo,
-}: {
-  scrolled: boolean;
-  logo: { src: string; alt: string; href: string };
-}) {
-  return (
-    <motion.div
-      className="fixed left-0 right-0 pointer-events-none hidden lg:block"
-      style={{ zIndex: 60 }}
-      initial={false}
-      animate={{ top: scrolled ? 32 : 112 }}
-      transition={{ duration: LOGO_DURATION, ease: EASE }}
-    >
-      <div className="container">
-        <Link href={logo.href} className="pointer-events-auto inline-block">
-          <motion.div
-            className="overflow-hidden"
-            initial={false}
-            animate={{
-              width: scrolled ? 144 : 282,
-              height: scrolled ? 31 : 60,
-            }}
-            transition={{ duration: LOGO_DURATION, ease: EASE }}
-          >
-            <Image
-              src={logo.src}
-              alt={logo.alt}
-              width={282}
-              height={60}
-              priority
-              unoptimized
-              className="w-full h-full object-contain object-left"
-            />
-          </motion.div>
-        </Link>
-      </div>
-    </motion.div>
-  );
-}
 
 // ─── Navbar ───────────────────────────────────────────────────────────────────
 
-// ─── Mobile accordion content — mirrors the desktop mega menu panels ──────────
+// ─── Mobile drill-down panel — replaces the root list with a "< Back" screen ──
+
+function MobileBackRow({ onBack }: { onBack: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onBack}
+      className="flex items-center gap-1 py-3 text-sm font-medium font-montserrat text-stone-900"
+    >
+      <ChevronLeft size={16} />
+      Back
+    </button>
+  );
+}
+
+function MobileDrillRow({
+  href,
+  label,
+  description,
+  onClick,
+}: {
+  href: string;
+  label: string;
+  description?: string;
+  onClick: () => void;
+}) {
+  if (description) {
+    return (
+      <Link
+        href={href}
+        onClick={onClick}
+        className="flex flex-col gap-0.5 py-3 border-b border-neutral-200 last:border-b-0"
+      >
+        <span className="text-sm font-medium font-montserrat text-stone-900">{label}</span>
+        <span className="text-xs font-medium font-montserrat text-stone-500">{description}</span>
+      </Link>
+    );
+  }
+  return (
+    <Link
+      href={href}
+      onClick={onClick}
+      className="flex items-center justify-between py-3 border-b border-neutral-200 last:border-b-0"
+    >
+      <span className="text-base font-medium font-montserrat text-stone-900">{label}</span>
+      <Plus size={16} className="shrink-0 text-[#EF3E23]" />
+    </Link>
+  );
+}
 
 function MobileMegaMenuContent({
   megaMenu,
   onNavigate,
+  onBack,
 }: {
   megaMenu: PrismaJson.MegaMenuConfig;
   onNavigate: () => void;
+  onBack: () => void;
 }) {
+  const [categoryIdx, setCategoryIdx] = useState<number | null>(null);
+
   if (megaMenu.type === "category-switcher") {
-    return (
-      <div className="flex flex-col gap-4 pl-4 pb-2">
-        {megaMenu.categories.map((cat) => (
-          <div key={cat.label} className="flex flex-col gap-1.5">
-            <span className="text-xs font-semibold font-montserrat uppercase tracking-wide text-white/50">
-              {cat.label}
-            </span>
-            {cat.items.map((item) => (
-              <Link
+    if (categoryIdx !== null) {
+      const category = megaMenu.categories[categoryIdx];
+      const viewAllHref = categorySwitcherHref(category);
+      return (
+        <div className="flex flex-col">
+          <MobileBackRow onBack={() => setCategoryIdx(null)} />
+          <div className="flex flex-col">
+            {viewAllHref && (
+              <MobileDrillRow
+                key={viewAllHref}
+                href={viewAllHref}
+                label={category.viewAllLabel || `All ${category.label}`}
+                onClick={onNavigate}
+              />
+            )}
+            {category.items.map((item) => (
+              <MobileDrillRow
                 key={item.href}
                 href={item.href}
+                label={item.label}
+                description={item.description}
                 onClick={onNavigate}
-                className="py-1.5 text-sm font-medium font-montserrat text-white/75 hover:text-white transition-colors"
-              >
-                {item.label}
-              </Link>
+              />
             ))}
           </div>
-        ))}
+        </div>
+      );
+    }
+    return (
+      <div className="flex flex-col">
+        <MobileBackRow onBack={onBack} />
+        <div className="flex flex-col">
+          {megaMenu.categories.map((cat, i) => (
+            <button
+              key={cat.label}
+              type="button"
+              onClick={() => setCategoryIdx(i)}
+              className="flex items-center justify-between py-3 border-b border-neutral-200 last:border-b-0"
+            >
+              <span className="text-base font-medium font-montserrat text-stone-900">{cat.label}</span>
+              <Plus size={16} className="shrink-0 text-[#EF3E23]" />
+            </button>
+          ))}
+        </div>
       </div>
     );
   }
@@ -375,34 +478,37 @@ function MobileMegaMenuContent({
   const allItems = megaMenu.columns.flatMap((col) => col.groups);
 
   return (
-    <div className="flex flex-col gap-4 pl-4 pb-2">
-      {allItems.map((group) => (
-        <div key={group.heading} className="flex flex-col gap-1.5">
-          {group.href ? (
-            <Link
+    <div className="flex flex-col">
+      <MobileBackRow onBack={onBack} />
+      <div className="flex flex-col">
+        {allItems.map((group) =>
+          group.href ? (
+            <MobileDrillRow
+              key={group.heading}
               href={group.href}
+              label={group.heading}
+              description={group.description}
               onClick={onNavigate}
-              className="text-sm font-semibold font-montserrat text-white hover:text-white/80 transition-colors"
-            >
-              {group.heading}
-            </Link>
+            />
           ) : (
-            <span className="text-xs font-semibold font-montserrat uppercase tracking-wide text-white/50">
-              {group.heading}
-            </span>
-          )}
-          {(group.items ?? group.itemColumns?.flat() ?? []).map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              onClick={onNavigate}
-              className="py-1.5 text-sm font-medium font-montserrat text-white/75 hover:text-white transition-colors"
-            >
-              {item.label}
-            </Link>
-          ))}
-        </div>
-      ))}
+            <div key={group.heading} className="flex flex-col gap-1.5 py-3 border-b border-neutral-200 last:border-b-0">
+              <span className="text-xs font-semibold font-montserrat uppercase tracking-wide text-stone-500">
+                {group.heading}
+              </span>
+              {(group.items ?? group.itemColumns?.flat() ?? []).map((item) => (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  onClick={onNavigate}
+                  className="py-1.5 text-sm font-medium font-montserrat text-stone-900"
+                >
+                  {item.label}
+                </Link>
+              ))}
+            </div>
+          )
+        )}
+      </div>
     </div>
   );
 }
@@ -413,10 +519,10 @@ export function Navbar({ config }: { config: PrismaJson.GlobalConfigData }) {
   const [searchOpen, setSearchOpen] = useState(false);
   const [heroActive, setHeroActive] = useState(true);
   const [sheetOpen, setSheetOpen] = useState(false);
-  const [mobileOpenItem, setMobileOpenItem] = useState<string | null>(null);
+  const [mobileNavItem, setMobileNavItem] = useState<NavItem | null>(null);
   const closeSheet = useCallback(() => {
     setSheetOpen(false);
-    setMobileOpenItem(null);
+    setMobileNavItem(null);
   }, []);
   const scrolled = useScrolled(60);
   const pathname = usePathname();
@@ -467,12 +573,23 @@ export function Navbar({ config }: { config: PrismaJson.GlobalConfigData }) {
     setActiveMenu(null);
   }, []);
 
+  // The desktop dropdown has no responsive hide of its own — if the viewport shrinks below
+  // `lg` (e.g. resizing the window) while it's open, it'd otherwise stay stuck on top of the
+  // mobile layout since only the hover triggers that open it are `hidden lg:flex`.
+  useEffect(() => {
+    const mql = window.matchMedia("(max-width: 1023px)");
+    const handleChange = (e: MediaQueryListEvent | MediaQueryList) => {
+      if (e.matches) closeMenu();
+    };
+    handleChange(mql);
+    mql.addEventListener("change", handleChange);
+    return () => mql.removeEventListener("change", handleChange);
+  }, [closeMenu]);
+
   const activeItem = navItems.find((item) => item.id === activeMenu);
 
   return (
     <>
-      {transparent && <FloatingLogo scrolled={scrolled} logo={config.logo} />}
-
       <motion.header
         className="fixed top-0 left-0 right-0 z-50"
         initial={false}
@@ -489,36 +606,26 @@ export function Navbar({ config }: { config: PrismaJson.GlobalConfigData }) {
               <Image
                 src={config.logo.src}
                 alt={config.logo.alt}
-                width={96}
-                height={20}
-                unoptimized
-                className="w-24 h-5 object-contain"
+                width={110}
+                height={24}
+                className="w-28 h-6 object-contain"
               />
             </Link>
 
-            {transparent ? (
-              <motion.div
-                className="shrink-0 hidden lg:block"
-                initial={false}
-                animate={{ width: scrolled ? 168 : 0 }}
-                transition={{ duration: LOGO_DURATION, ease: EASE }}
+            <Link
+              href={config.logo.href}
+              className="hidden lg:flex items-center mr-6"
+            >
+              <Image
+                src={config.logo.src}
+                alt={config.logo.alt}
+                width={224}
+                height={56}
+                priority
+                className="w-40 xl:w-52 h-auto object-contain"
               />
-            ) : (
-              <Link
-                href={config.logo.href}
-                className="hidden lg:flex items-center mr-6"
-              >
-                <Image
-                  src={config.logo.src}
-                  alt={config.logo.alt}
-                  width={144}
-                  height={31}
-                  unoptimized
-                  className="w-36 h-8 object-contain"
-                />
-              </Link>
-            )}
-
+            </Link>
+ 
             <div className="hidden lg:flex items-center gap-6">
               {navItems.map((item) => (
                 <div
@@ -601,56 +708,46 @@ export function Navbar({ config }: { config: PrismaJson.GlobalConfigData }) {
               >
                 <Menu className="h-5 w-5" />
               </SheetTrigger>
-              <SheetContent
-                side="right"
-                className="w-72 overflow-y-auto border-white/10"
-                style={{ background: "#201D1D" }}
-              >
-                <div className="flex flex-col gap-1 mt-6 px-2">
-                  <Link href={config.logo.href} onClick={closeSheet} className="mb-4">
-                    <Image
-                      src={config.logo.src}
-                      alt={config.logo.alt}
-                      width={144}
-                      height={28}
-                      unoptimized
-                      className="w-36 h-8 object-contain"
+              <SheetContent side="right" className="w-[90%] max-w-96 overflow-y-auto bg-white" showCloseButton={false}>
+                <div className="flex h-full flex-col gap-1 px-5">
+                  {mobileNavItem?.megaMenu ? (
+                    <MobileMegaMenuContent
+                      key={mobileNavItem.id}
+                      megaMenu={mobileNavItem.megaMenu}
+                      onNavigate={closeSheet}
+                      onBack={() => setMobileNavItem(null)}
                     />
-                  </Link>
-                  {navItems.map((item) =>
-                    item.megaMenu ? (
-                      <div key={item.id} className="flex flex-col">
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setMobileOpenItem((cur) => (cur === item.id ? null : item.id))
-                          }
-                          className="flex items-center justify-between px-2 py-3 text-sm font-medium font-montserrat text-white/75 hover:text-white hover:bg-white/5 rounded-md transition-colors"
-                        >
-                          {item.label}
-                          <IoChevronDownOutline
-                            size={14}
-                            className={`text-white/60 transition-transform duration-150 ${
-                              mobileOpenItem === item.id ? "rotate-180" : ""
-                            }`}
-                          />
-                        </button>
-                        {mobileOpenItem === item.id && (
-                          <MobileMegaMenuContent megaMenu={item.megaMenu} onNavigate={closeSheet} />
-                        )}
-                      </div>
-                    ) : (
-                      <Link
-                        key={item.id}
-                        href={item.href}
-                        onClick={closeSheet}
-                        className="flex items-center justify-between px-2 py-3 text-sm font-medium font-montserrat text-white/75 hover:text-white hover:bg-white/5 rounded-md transition-colors"
-                      >
-                        {item.label}
-                      </Link>
-                    )
+                  ) : (
+                    <div className="flex flex-col">
+                      {navItems.map((item) =>
+                        item.megaMenu ? (
+                          <button
+                            key={item.id}
+                            type="button"
+                            onClick={() => setMobileNavItem(item)}
+                            className="flex items-center justify-between py-3 border-b border-neutral-200 last:border-b-0"
+                          >
+                            <span className="text-base font-medium font-montserrat text-stone-900">
+                              {item.label}
+                            </span>
+                            <ChevronRight size={16} className="shrink-0 text-stone-900" />
+                          </button>
+                        ) : (
+                          <Link
+                            key={item.id}
+                            href={item.href}
+                            onClick={closeSheet}
+                            className="flex items-center py-3 border-b border-neutral-200 last:border-b-0"
+                          >
+                            <span className="text-base font-medium font-montserrat text-stone-900">
+                              {item.label}
+                            </span>
+                          </Link>
+                        )
+                      )}
+                    </div>
                   )}
-                  <div className="mt-4">
+                  <div className="mt-auto pb-6">
                     <GradientButton
                       href={config.header.cta.href}
                       className="w-full"
@@ -665,20 +762,9 @@ export function Navbar({ config }: { config: PrismaJson.GlobalConfigData }) {
           </div>
         </div>
 
-        {searchOpen && (
-          <div
-            className="container border-t border-white/10 py-3"
-            style={{ background: "#161412" }}
-          >
-            <input
-              autoFocus
-              type="text"
-              placeholder="Search products, industries, resources..."
-              className="w-full bg-transparent text-white placeholder-stone-500 text-sm font-montserrat outline-none"
-            />
-          </div>
-        )}
       </motion.header>
+
+      <SearchModal open={searchOpen} onOpenChange={setSearchOpen} />
 
       {/* Mega Menu */}
       <AnimatePresence>

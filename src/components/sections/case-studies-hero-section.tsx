@@ -11,7 +11,7 @@ function ArrowUpRight() {
         stroke="currentColor"
         strokeWidth="1.5"
         strokeLinecap="round"
-        strokeLinejoin="round"
+        strokeLinejoin="round"  
       />
     </svg>
   );
@@ -19,39 +19,46 @@ function ArrowUpRight() {
 
 export function CaseStudiesHeroSection({ featured }: { featured: ResourceItem[] }) {
   return (
-    <section className="pt-28 pb-16 lg:pt-32">
+    <section className="pt-28 pb-8 lg:pt-32 lg:pb-16">
       <div className="container flex flex-col gap-10">
         <SimpleBreadcrumb current="Case Studies" />
 
-        <h1 className="w-full lg:w-162.5 text-gradient-orange-dark text-4xl font-normal font-montserrat leading-10">
-          Stories behind real-world impact across industries and applications
-        </h1>
-
         {featured.length > 0 && (
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <>
+            <h1 className="w-full lg:w-162.5 text-gradient-orange-dark text-2xl lg:text-4xl font-normal font-montserrat leading-8 lg:leading-10">
+              Stories behind real-world impact across industries and applications
+            </h1>
+
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {featured.map((post) => (
               <Link
                 key={post.slug}
                 href={`/case-studies/${post.slug}`}
                 className="group relative w-full h-122.25 p-7 rounded-2xl overflow-hidden flex flex-col justify-end items-start gap-36"
               >
-                <Image src={post.image} alt={post.title} fill className="object-cover -z-10" unoptimized />
+                <Image src={post.image} alt={post.title} fill className="object-cover -z-10" />
                 <div className="absolute inset-0 bg-linear-to-b from-black/0 to-black/80" />
 
                 <div className="absolute top-5 left-5 flex items-center gap-2.5">
-                  {post.product && (
-                    <span className="px-4 py-1 bg-zinc-100 rounded-3xl text-stone-900 text-xs font-semibold font-montserrat uppercase leading-5">
-                      {post.product}
+                  {post.products.map((tag) => (
+                    <span
+                      key={tag.id}
+                      className="px-4 py-1 bg-zinc-100 rounded-3xl text-stone-900 text-xs font-semibold font-montserrat uppercase leading-5"
+                    >
+                      {tag.name}
                     </span>
-                  )}
-                  {post.industry && (
-                    <span className="px-4 py-1 bg-zinc-100 rounded-3xl text-stone-900 text-xs font-semibold font-montserrat uppercase leading-5">
-                      {post.industry}
+                  ))}
+                  {post.industries.map((tag) => (
+                    <span
+                      key={tag.id}
+                      className="px-4 py-1 bg-zinc-100 rounded-3xl text-stone-900 text-xs font-semibold font-montserrat uppercase leading-5"
+                    >
+                      {tag.name}
                     </span>
-                  )}
+                  ))}
                 </div>
 
-                {/* brand orange (#ee3e23) — red-600 (#dc2626) reads too dark */}
+                {/* brand orange (#EF3E23) — [#EF3E23] (#dc2626) reads too dark */}
                 <span className="absolute top-5 right-5 size-10 rounded-full bg-primary flex items-center justify-center text-white group-hover:rotate-45 transition-transform duration-300">
                   <ArrowUpRight />
                 </span>
@@ -67,7 +74,8 @@ export function CaseStudiesHeroSection({ featured }: { featured: ResourceItem[] 
                 </div>
               </Link>
             ))}
-          </div>
+            </div>
+          </>
         )}
       </div>
     </section>

@@ -4,8 +4,11 @@ import { CareerGallerySection } from "@/components/sections/career-gallery-secti
 import { CareerWhySection } from "@/components/sections/career-why-section";
 import { CareerOpenPositionsSection } from "@/components/sections/career-open-positions-section";
 import { CareerFormSection } from "@/components/sections/career-form-section";
+import type { Metadata } from "next";
 import { fetchCareerSection } from "@/lib/site-api";
 import { prisma } from "@/lib/prisma";
+import { getPageSeo, buildMetadata, SITE_METADATA_FALLBACK } from "@/lib/seo";
+import { SeoJsonLd } from "@/components/seo/seo-json-ld";
 
 type CtaButton = { label: string; href: string };
 type HeroData = { title: string; description: string; cta: CtaButton };
@@ -15,7 +18,12 @@ type WhyData = { heading: string; description: string; cards: { title: string; d
 type PositionsData = { heading: string };
 type FormData = { heading: string; description: string; benefits: string[]; experienceOptions: string[] };
 
+export async function generateMetadata(): Promise<Metadata> {
+  return buildMetadata(await getPageSeo("join-career"), SITE_METADATA_FALLBACK);
+}
+
 export default async function CareerPage() {
+  const seo = await getPageSeo("join-career");
   const [hero, values, gallery, why, positions, form, jobRecords] = await Promise.all([
     fetchCareerSection<HeroData>("hero"),
     fetchCareerSection<ValuesData>("values"),
@@ -30,8 +38,14 @@ export default async function CareerPage() {
 
   return (
     <div>
+      <SeoJsonLd schema={seo.schema} />
       {hero?.enabled && (
-        <CareerHeroSection title={hero.title} description={hero.description} cta={hero.cta} />
+        <CareerHeroSection
+          title={hero.title}
+          description={hero.description}
+          cta={hero.cta}
+          hasOpenPositions={jobRecords.length > 0}
+        />
       )}
 
       {values?.enabled && (
@@ -53,13 +67,14 @@ export default async function CareerPage() {
             title: j.title,
             category: j.category,
             location: j.location,
-            tag: j.tag,
+            tags: (j.tags as string[] | null) ?? [],
             employmentType: j.employmentType,
             workMode: j.workMode,
             aboutRole: j.aboutRole,
             whatYouDo: (j.whatYouDo as string[] | null) ?? [],
             whatWeLookFor: (j.whatWeLookFor as string[] | null) ?? [],
             whatYouGet: (j.whatYouGet as { icon: string; label: string }[] | null) ?? [],
+            publishedAt: (j.publishedAt ?? j.createdAt).toISOString(),
           }))}
           experienceOptions={form?.experienceOptions}
           positionOptions={positionOptions}

@@ -3,7 +3,7 @@ import { companyIdScope, companyScope, getAdmin } from "@/lib/access";
 import { Breadcrumb } from "@/components/admin/breadcrumb";
 import { ProductList } from "@/components/admin/products/product-list";
 import { buildProductWhere, type ProductFilterParams } from "@/lib/product-filters";
-import { getCompanyCategoryTree, getIndustryTree, getAttributeValuesByKey } from "@/lib/products";
+import { getCompanyCategoryTree, getIndustryTree, getAttributeValuesByKey, getProductFamilyOptions } from "@/lib/products";
 
 const PAGE_SIZE = 20;
 
@@ -22,13 +22,20 @@ export default async function AdminProductsPage({
   const admin = await getAdmin();
   const where = { AND: [buildProductWhere(filters), companyScope(admin)] };
 
-  const [products, total, companies, industries, attributeValues] = await Promise.all([
+  const [products, total, companies, productFamilies, industries, attributeValues] = await Promise.all([
     prisma.product.findMany({
       where,
-      orderBy: { modelNumber: "asc" },
+      orderBy: [{ order: "asc" }, { modelNumber: "asc" }],
       skip: (page - 1) * PAGE_SIZE,
       take: PAGE_SIZE,
-      include: {
+      select: {
+        id: true,
+        modelNumber: true,
+        name: true,
+        image: true,
+        productFamily: true,
+        productType: true,
+        order: true,
         company: { select: { name: true } },
         category: { select: { name: true } },
         subCategory: { select: { name: true } },
@@ -37,6 +44,7 @@ export default async function AdminProductsPage({
     }),
     prisma.product.count({ where }),
     getCompanyCategoryTree(companyIdScope(admin)),
+    getProductFamilyOptions(),
     getIndustryTree(),
     getAttributeValuesByKey(),
   ]);
@@ -66,6 +74,7 @@ export default async function AdminProductsPage({
         q={q}
         filters={filters}
         companies={companies}
+        productFamilies={productFamilies}
         industries={industries}
         attributeValues={attributeValues}
       />

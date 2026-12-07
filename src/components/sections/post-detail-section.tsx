@@ -3,6 +3,7 @@ import DOMPurify from "isomorphic-dompurify";
 import { PostBreadcrumb } from "@/components/ui/post-breadcrumb";
 import { PostShareButtons } from "@/components/ui/post-share-buttons";
 import { getResourceTags, formatResourceDate, type ResourceItem } from "@/lib/resource-types";
+import { MediaGalleryCarousel } from "@/components/ui/media-gallery-carousel";
 import { extractToc, slugifyHeading } from "@/lib/markdown-toc";
 import styles from "./rich-content.module.css";
 
@@ -21,8 +22,11 @@ function withHeadingIds(html: string): string {
   });
 }
 
+const HEADER_TAG_COUNT = 2;
+
 export function PostDetailSection({ post, typeLabel, typeSingular, typeHref }: PostDetailSectionProps) {
   const tags = getResourceTags(post);
+  const headerTags = tags.slice(0, HEADER_TAG_COUNT);
   const toc = extractToc(post.content);
   const contentHtml = DOMPurify.sanitize(withHeadingIds(post.content), {
     ADD_TAGS: ["iframe"],
@@ -30,7 +34,7 @@ export function PostDetailSection({ post, typeLabel, typeSingular, typeHref }: P
   });
 
   return (
-    <section className="pt-28 pb-16 lg:pt-32">
+    <section className="pt-28 pb-8 lg:pt-32 lg:pb-16">
       <div className="container flex flex-col gap-10">
         <PostBreadcrumb typeLabel={typeLabel} typeHref={typeHref} title={post.title} />
 
@@ -38,18 +42,18 @@ export function PostDetailSection({ post, typeLabel, typeSingular, typeHref }: P
           <div className="w-full lg:w-157.5 shrink-0 flex flex-col gap-10">
             {/* Header */}
             <div className="flex flex-col gap-4">
-              <div className="flex items-center gap-1.5 flex-wrap">
-                {post.product && (
-                  <span className="px-4 py-1 bg-white rounded-2xl outline-1 -outline-offset-1 outline-stone-300 text-stone-500 text-xs font-semibold font-montserrat uppercase leading-5">
-                    {post.product}
-                  </span>
-                )}
-                {post.industry && (
-                  <span className="px-4 py-1 bg-white rounded-2xl outline-1 -outline-offset-1 outline-stone-300 text-stone-500 text-xs font-semibold font-montserrat uppercase leading-5">
-                    {post.industry}
-                  </span>
-                )}
-              </div>
+              {headerTags.length > 0 && (
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  {headerTags.map((tag) => (
+                    <span
+                      key={tag}
+                      className="px-4 py-1 bg-white rounded-2xl outline-1 -outline-offset-1 outline-stone-300 text-stone-500 text-xs font-semibold font-montserrat uppercase leading-5"
+                    >
+                      {tag}
+                    </span>
+                  ))}
+                </div>
+              )}
               <h1 className="text-stone-900 text-3xl font-medium font-montserrat leading-10">{post.title}</h1>
               <div className="h-px bg-stone-300" />
               <span className="text-neutral-400 text-sm font-semibold font-montserrat uppercase leading-5">
@@ -59,7 +63,7 @@ export function PostDetailSection({ post, typeLabel, typeSingular, typeHref }: P
 
             {/* Featured image */}
             <div className="relative w-full h-96 rounded-2xl overflow-hidden">
-              <Image src={post.image} alt={post.title} fill className="object-cover" unoptimized />
+              <Image src={post.image} alt={post.title} fill className="object-cover" />
             </div>
 
             {/* Body */}
@@ -70,7 +74,7 @@ export function PostDetailSection({ post, typeLabel, typeSingular, typeHref }: P
           <aside className="w-full lg:w-80 shrink-0 flex flex-col gap-5 lg:sticky lg:top-28">
             {toc.length > 0 && (
               <>
-                <h3 className="text-red-600 text-base font-semibold font-montserrat leading-6">In this {typeSingular}</h3>
+                <h3 className="text-[#EF3E23] text-base font-semibold font-montserrat leading-6">In this {typeSingular}</h3>
                 <div className="flex flex-col gap-2">
                   {toc.map((entry, i) => (
                     <a
@@ -78,8 +82,8 @@ export function PostDetailSection({ post, typeLabel, typeSingular, typeHref }: P
                       href={`#${entry.id}`}
                       className={
                         i === 0
-                          ? "text-stone-900 text-sm font-semibold font-montserrat leading-5 hover:text-red-600 transition-colors"
-                          : "text-stone-500 text-sm font-medium font-montserrat leading-5 hover:text-red-600 transition-colors"
+                          ? "text-stone-900 text-sm font-semibold font-montserrat leading-5 hover:text-[#EF3E23] transition-colors"
+                          : "text-stone-500 text-sm font-medium font-montserrat leading-5 hover:text-[#EF3E23] transition-colors"
                       }
                     >
                       {entry.text}
@@ -114,6 +118,12 @@ export function PostDetailSection({ post, typeLabel, typeSingular, typeHref }: P
             </div>
           </aside>
         </div>
+
+        {/* Gallery — full-width below the content/sidebar row, not squeezed into the
+            content column, so "wide"/"narrow" slide sizing has real room to show. */}
+        {post.gallery.length > 0 && (
+          <MediaGalleryCarousel images={post.gallery.map((g) => ({ src: g.url, alt: post.title, size: g.size }))} />
+        )}
       </div>
     </section>
   );

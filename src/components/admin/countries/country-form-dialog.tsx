@@ -5,6 +5,7 @@ import { useForm, FormProvider } from "react-hook-form";
 import { toast } from "sonner";
 import {
   Dialog,
+  DialogClose,
   DialogTrigger,
   DialogContent,
   DialogHeader,
@@ -20,6 +21,7 @@ type CountryFormValues = {
   name: string;
   stateOrCity: string;
   partnerCompany: string;
+  region: string;
   lat: number;
   lng: number;
   published: boolean;
@@ -27,6 +29,7 @@ type CountryFormValues = {
 
 export function CountryFormDialog({
   country,
+  existingRegions = [],
   trigger,
 }: {
   country?: {
@@ -34,10 +37,12 @@ export function CountryFormDialog({
     name: string;
     stateOrCity: string | null;
     partnerCompany: string | null;
+    region: string | null;
     lat: number;
     lng: number;
     published: boolean;
   };
+  existingRegions?: string[];
   trigger: React.ReactNode;
 }) {
   const [open, setOpen] = useState(false);
@@ -46,6 +51,7 @@ export function CountryFormDialog({
       name: country?.name ?? "",
       stateOrCity: country?.stateOrCity ?? "",
       partnerCompany: country?.partnerCompany ?? "",
+      region: country?.region ?? "",
       lat: country?.lat ?? 0,
       lng: country?.lng ?? 0,
       published: country?.published ?? true,
@@ -81,11 +87,29 @@ export function CountryFormDialog({
 
         <FormProvider {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-            <TextField label="Country Name" {...form.register("name", { required: true })} />
+            <TextField
+              label="Country Name"
+              placeholder="e.g. Poland — not the region/group name"
+              {...form.register("name", { required: true })}
+            />
             <FieldGrid>
               <TextField label="State / City (optional)" {...form.register("stateOrCity")} />
               <TextField label="Partner Company (optional)" {...form.register("partnerCompany")} />
             </FieldGrid>
+            <TextField
+              label="Region (optional)"
+              placeholder="e.g. Europe, CIS Region, Asia"
+              list="country-region-options"
+              {...form.register("region")}
+            />
+            <datalist id="country-region-options">
+              {existingRegions.map((r) => (
+                <option key={r} value={r} />
+              ))}
+            </datalist>
+            <p className="-mt-2.5 text-xs text-muted-foreground">
+              Countries sharing the same region collapse into one map pin with a list popup. Leave blank for a standalone pin. Pick an existing region from the list to avoid typos/duplicates.
+            </p>
             <FieldGrid>
               <TextField
                 label="Latitude"
@@ -107,8 +131,9 @@ export function CountryFormDialog({
             />
             {error && <p className="text-sm text-destructive">{error}</p>}
             <DialogFooter>
+              <DialogClose render={<Button type="button" variant="outline" />}>Cancel</DialogClose>
               <Button type="submit" disabled={pending}>
-                {pending ? "Saving..." : "Save"}
+                {pending ? "Saving..." : "Save changes"}
               </Button>
             </DialogFooter>
           </form>

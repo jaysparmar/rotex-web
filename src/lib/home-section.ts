@@ -54,11 +54,30 @@ export async function getHomeSection(key: string) {
           : [];
         const byId = new Map(resources.map((r) => [r.id, r]));
         const ordered = ids.map((id) => byId.get(id)).filter((r): r is NonNullable<typeof r> => Boolean(r));
-        return { id: tab.id, label: tab.label, cta: tab.cta, resources: ordered };
+        // Defensive cap matching the admin picker's limit — guards any tab saved
+        // before that limit existed, or edited directly, from overflowing the
+        // homepage's fixed 3-card grid.
+        return { id: tab.id, label: tab.label, cta: tab.cta, resources: ordered.slice(0, 3) };
       })
     );
     return apiSuccess(
       { enabled: section.enabled, order: section.order, heading: data.heading, tabs: resolvedTabs },
+      section.updatedAt
+    );
+  }
+
+  if (key === "products") {
+    const categoryIds = (data.categoryIds as string[]) ?? [];
+    const categories = categoryIds.length
+      ? await prisma.category.findMany({
+          where: { id: { in: categoryIds }, products: { some: {} } },
+          select: { id: true, slug: true, name: true, description: true, image: true },
+        })
+      : [];
+    const byId = new Map(categories.map((c) => [c.id, c]));
+    const ordered = categoryIds.map((id) => byId.get(id)).filter((c): c is NonNullable<typeof c> => Boolean(c));
+    return apiSuccess(
+      { enabled: section.enabled, order: section.order, heading: data.heading, cta: data.cta, categories: ordered },
       section.updatedAt
     );
   }

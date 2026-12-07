@@ -7,7 +7,10 @@ type IndustryStat = { value: string; suffix?: string; label: string };
 
 function AnimatedCounter({ value, suffix }: { value: string; suffix?: string }) {
   const ref = useRef<HTMLSpanElement>(null);
-  const isInView = useInView(ref, { once: true, margin: "-80px" });
+  // Vertical-only margin: a bare "-80px" also shrinks the viewport left/right,
+  // and the narrow left-column numbers sit inside that 80px gutter on mobile —
+  // they never intersect, so the counter stays at 0.
+  const isInView = useInView(ref, { once: true, margin: "-80px 0px" });
   // Trailing letters in the value (e.g. "10M") are a unit, not noise — keep them
   // and render after the animated digits instead of stripping them out.
   const unit = value.match(/[a-zA-Z]+$/)?.[0] ?? "";
@@ -22,10 +25,10 @@ function AnimatedCounter({ value, suffix }: { value: string; suffix?: string }) 
   }, [isInView, count, numeric]);
 
   return (
-    <span ref={ref} className="text-stone-900 text-3xl font-normal font-montserrat leading-10">
+    <span ref={ref} className="text-stone-900 text-xl lg:text-3xl font-normal font-montserrat leading-7 lg:leading-10">
       <motion.span>{rounded}</motion.span>
       {unit}
-      {suffix && <span className="text-primary">{suffix}</span>}
+      {suffix && <span className="text-primary ">{suffix}</span>}
     </span>
   );
 }
@@ -45,7 +48,7 @@ export function IndustryOverview({ sectionTitle, overview, stats }: IndustryOver
 
         {/* Title + body + read more */}
         <div className="flex-1 flex flex-col gap-4">
-          <h2 className="text-neutral-500 text-xl lg:text-3xl font-normal font-montserrat leading-8 lg:leading-11">
+          <h2 className="text-[#201D1D] text-xl lg:text-3xl font-medium font-montserrat leading-8 lg:leading-11">
             {sectionTitle}
           </h2>
 
@@ -80,18 +83,18 @@ export function IndustryOverview({ sectionTitle, overview, stats }: IndustryOver
         </div>
 
         {/* Stats: 2 per row, wraps to new row as more stats are added */}
-        <div className="shrink-0 grid grid-cols-2 gap-x-7 gap-y-6 lg:gap-x-12 lg:gap-y-10">
+        <div className="shrink-0 grid grid-cols-2 gap-x-2 gap-y-6 lg:gap-y-10">
           {stats.map((stat, i) => (
             <motion.div
               key={stat.label}
               className="flex flex-col gap-1.5 lg:gap-4 items-start"
               initial={{ opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: "-80px" }}
+              viewport={{ once: true, margin: "-80px 0px" }}
               transition={{ duration: 0.5, delay: i * 0.15 }}
             >
               <AnimatedCounter value={stat.value} suffix={stat.suffix} />
-              <p className="text-stone-500 text-base font-normal font-montserrat uppercase leading-6 text-left">
+              <p className="text-stone-500 text-xs lg:text-base font-normal font-montserrat leading-5 lg:leading-6 text-left">
                 {stat.label}
               </p>
             </motion.div>

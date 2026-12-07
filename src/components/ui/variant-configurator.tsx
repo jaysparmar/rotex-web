@@ -1,61 +1,105 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { cn } from "@/lib/utils";
 import { VARIANT_AXES, type ProductVariant, type VariantAxisKey } from "@/lib/product-detail-data";
 
 type Selection = Record<VariantAxisKey, string>;
 
-function matches(variant: ProductVariant, selection: Partial<Selection>, exclude?: VariantAxisKey) {
+// Parses plain numbers ("0.8"), simple fractions ("1/8\"", "3/4"), and mixed
+// numbers ("1 1/4\"") into a comparable number; returns null for anything
+// else so non-numeric axes (e.g. Type) keep their natural order.
+function parseNumericValue(value: string): number | null {
+  const cleaned = value.trim().replace(/["”]/g, "");
+
+  const mixed = cleaned.match(/^(\d+(?:\.\d+)?)\s+(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)$/);
+  if (mixed) {
+    const denominator = Number(mixed[3]);
+    return denominator !== 0 ? Number(mixed[1]) + Number(mixed[2]) / denominator : null;
+  }
+
+  const fraction = cleaned.match(/^(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)$/);
+  if (fraction) {
+    const denominator = Number(fraction[2]);
+    return denominator !== 0 ? Number(fraction[1]) / denominator : null;
+  }
+  const n = Number(cleaned);
+  return Number.isFinite(n) ? n : null;
+}
+
+function sortOptions(values: string[]): string[] {
+  const parsed = values.map(parseNumericValue);
+  if (parsed.every((n) => n !== null)) {
+    return values
+      .map((value, i) => ({ value, n: parsed[i] as number }))
+      .sort((a, b) => a.n - b.n)
+      .map((entry) => entry.value);
+  }
+  return values;
+}
+
+function matches(variant: ProductVariant, selection: Partial<Selection>) {
   return VARIANT_AXES.every(({ key }) => {
-    if (key === exclude) return true;
     const want = selection[key];
     return want === undefined || variant[key] === want;
   });
 }
 
-function firstVariantSelection(variants: ProductVariant[]): Selection {
-  const first = variants[0];
-  return VARIANT_AXES.reduce((acc, { key }) => {
-    acc[key] = first[key];
-    return acc;
-  }, {} as Selection);
-}
-
 export function VariantConfigurator({
   variants,
   onVariantChange,
+  onRequestQuote,
 }: {
   variants: ProductVariant[];
   onVariantChange: (variant: ProductVariant) => void;
+  onRequestQuote: () => void;
 }) {
-  const [selection, setSelection] = useState<Selection>(() => firstVariantSelection(variants));
+  // Only axes the user has explicitly picked are hard constraints; everything
+  // else is derived from whichever variant currently resolves, so unrelated
+  // (or dependent) axes never falsely lock out options on other axes.
+  const [selection, setSelection] = useState<Partial<Selection>>({});
+
+  const resolved = useMemo(
+    () => variants.find((v) => matches(v, selection)) ?? variants[0],
+    [variants, selection]
+  );
+
+  useEffect(() => {
+    if (resolved) onVariantChange(resolved);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [resolved]);
+
+  const effective: Selection = useMemo(
+    () =>
+      VARIANT_AXES.reduce((acc, { key }) => {
+        acc[key] = selection[key] ?? resolved[key];
+        return acc;
+      }, {} as Selection),
+    [selection, resolved]
+  );
 
   const handleSelect = (key: VariantAxisKey, value: string) => {
-    setSelection((prev) => {
-      const next = { ...prev, [key]: value };
+    const next: Partial<Selection> = { [key]: value };
 
-      // Auto-correct any other axis whose current value no longer has a matching variant.
-      for (const axis of VARIANT_AXES) {
-        if (axis.key === key) continue;
-        const stillValid = variants.some((v) => matches(v, next, axis.key) && v[axis.key] === next[axis.key]);
-        if (!stillValid) {
-          const fallback = variants.find((v) => matches(v, next, axis.key));
-          if (fallback) next[axis.key] = fallback[axis.key];
-        }
+    // Keep every other pinned axis whose value is still reachable together
+    // with the new pick; drop (un-pin) any that's no longer available.
+    for (const axis of VARIANT_AXES) {
+      if (axis.key === key) continue;
+      const oldVal = selection[axis.key];
+      if (oldVal === undefined) continue;
+      const candidate = { ...next, [axis.key]: oldVal };
+      if (variants.some((v) => matches(v, candidate))) {
+        next[axis.key] = oldVal;
       }
+    }
 
-      const resolved = variants.find((v) => matches(v, next));
-      if (resolved) onVariantChange(resolved);
-
-      return next;
-    });
+    setSelection(next);
   };
 
   const optionsByAxis = useMemo(() => {
     const map: Record<VariantAxisKey, string[]> = {} as Record<VariantAxisKey, string[]>;
     for (const { key } of VARIANT_AXES) {
-      map[key] = Array.from(new Set(variants.map((v) => v[key])));
+      map[key] = sortOptions(Array.from(new Set(variants.map((v) => v[key]).filter(Boolean))));
     }
     return map;
   }, [variants]);
@@ -80,21 +124,17 @@ export function VariantConfigurator({
               </p>
               <div className="flex flex-wrap gap-3">
                 {options.map((opt) => {
-                  const isSelected = selection[key] === opt;
-                  const isValid = variants.some((v) => matches(v, selection, key) && v[key] === opt);
+                  const isSelected = effective[key] === opt;
                   return (
                     <button
                       key={opt}
                       type="button"
-                      disabled={!isValid}
                       onClick={() => handleSelect(key, opt)}
                       className={cn(
                         "px-3 py-1.5 rounded-full text-xs font-medium font-montserrat leading-4 transition-colors duration-200",
                         isSelected
                           ? "bg-zinc-800 text-white"
-                          : isValid
-                            ? "ring-1 ring-inset ring-neutral-200 text-stone-900 hover:bg-stone-50"
-                            : "ring-1 ring-inset ring-neutral-100 text-stone-300 cursor-not-allowed"
+                          : "ring-1 ring-inset ring-neutral-200 text-stone-900 hover:bg-stone-50"
                       )}
                     >
                       {opt}
@@ -109,7 +149,8 @@ export function VariantConfigurator({
 
       <button
         type="button"
-        className="w-fit px-6 py-3.5 bg-orange-600 hover:bg-orange-700 rounded-full flex justify-center items-center gap-3.5 transition-colors"
+        onClick={onRequestQuote}
+        className="w-full lg:w-fit px-6 py-3.5 bg-orange-600 hover:bg-orange-700 rounded-full flex justify-center items-center gap-3.5 transition-colors"
       >
         <span className="text-center text-white text-sm font-semibold font-montserrat uppercase leading-5">
           Request Quote for This Variant

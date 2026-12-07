@@ -1,13 +1,18 @@
 import { Breadcrumb } from "@/components/admin/breadcrumb";
 import { ProductEditForm } from "@/components/admin/products/product-edit-form";
+import { prisma } from "@/lib/prisma";
 import { companyIdScope, getAdmin } from "@/lib/access";
-import { getCompanyCategoryTree, getIndustryTree } from "@/lib/products";
+import { getCompanyCategoryTree, getProductFamilyOptions } from "@/lib/products";
 
 export default async function AdminNewProductPage() {
   const admin = await getAdmin();
-  const [companies, industries] = await Promise.all([
+  const [companies, productFamilies, downloadCategories, certifications, industryOptions, subIndustryOptions] = await Promise.all([
     getCompanyCategoryTree(companyIdScope(admin)),
-    getIndustryTree(),
+    getProductFamilyOptions(),
+    prisma.downloadCategory.findMany({ orderBy: { name: "asc" } }),
+    prisma.certification.findMany({ orderBy: { name: "asc" } }),
+    prisma.industry.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true } }),
+    prisma.subIndustry.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true } }),
   ]);
 
   return (
@@ -26,7 +31,14 @@ export default async function AdminNewProductPage() {
         />
       </div>
 
-      <ProductEditForm companies={companies} industries={industries} />
+      <ProductEditForm
+        companies={companies}
+        productFamilies={productFamilies}
+        downloadCategories={downloadCategories}
+        certificationOptions={certifications.map((c) => c.name)}
+        industryOptions={industryOptions}
+        subIndustryOptions={subIndustryOptions}
+      />
     </div>
   );
 }

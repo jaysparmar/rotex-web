@@ -11,29 +11,33 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Field, TextField, SwitchField } from "@/components/admin/form-fields";
+import { OrderedCheckboxPicker } from "@/components/admin/ordered-checkbox-picker";
 import { Trash2 } from "lucide-react";
 
 type IndustryOption = { id: string; name: string };
+type CategoryOption = { id: string; name: string };
 
-type Mode = "manual" | "industries";
+type Mode = "manual" | "industries" | "categories";
 
 const MODE_LABELS: Record<Mode, string> = {
   manual: "Manual links",
   industries: "Industries (live data, main only)",
+  categories: "Product Categories (live data)",
 };
 
 export function FooterColumnDialog({
   columnIndex,
   industries,
+  categories,
   onSave,
   pending,
   trigger,
 }: {
   columnIndex: number;
   industries: IndustryOption[];
+  categories: CategoryOption[];
   onSave: () => Promise<void> | void;
   pending: boolean;
   trigger: React.ReactNode;
@@ -43,13 +47,13 @@ export function FooterColumnDialog({
   const base = `footer.columns.${columnIndex}`;
   const enabled = useWatch({ control: form.control, name: `${base}.enabled` });
   const sourceType = useWatch({ control: form.control, name: `${base}.source.type` });
-  const mode: Mode = sourceType === "industries" ? "industries" : "manual";
+  const mode: Mode = sourceType === "industries" || sourceType === "categories" ? sourceType : "manual";
 
   function setMode(newMode: Mode) {
     if (newMode === "manual") {
       form.setValue(`${base}.source`, null);
     } else {
-      form.setValue(`${base}.source`, { type: "industries", selectedIds: [] });
+      form.setValue(`${base}.source`, { type: newMode, selectedIds: [] });
       form.setValue(`${base}.links`, []);
     }
   }
@@ -92,6 +96,8 @@ export function FooterColumnDialog({
 
           {mode === "industries" ? (
             <IndustriesLinksPicker columnIndex={columnIndex} industries={industries} />
+          ) : mode === "categories" ? (
+            <CategoriesLinksPicker columnIndex={columnIndex} categories={categories} />
           ) : (
             <ManualLinksEditor columnIndex={columnIndex} />
           )}
@@ -110,6 +116,17 @@ export function FooterColumnDialog({
   );
 }
 
+function useOrderedPicker(base: string) {
+  const form = useFormContext();
+  const selected: string[] = useWatch({ control: form.control, name: `${base}.selectedIds` }) ?? [];
+
+  function setSelected(ids: string[]) {
+    form.setValue(`${base}.selectedIds`, ids);
+  }
+
+  return { selected, setSelected };
+}
+
 function IndustriesLinksPicker({
   columnIndex,
   industries,
@@ -117,30 +134,36 @@ function IndustriesLinksPicker({
   columnIndex: number;
   industries: IndustryOption[];
 }) {
-  const form = useFormContext();
   const base = `footer.columns.${columnIndex}.source`;
-  const selected: string[] = useWatch({ control: form.control, name: `${base}.selectedIds` }) ?? [];
-
-  function toggle(id: string, checked: boolean) {
-    const current: string[] = form.getValues(`${base}.selectedIds`) ?? [];
-    form.setValue(`${base}.selectedIds`, checked ? [...current, id] : current.filter((v) => v !== id));
-  }
+  const { selected, setSelected } = useOrderedPicker(base);
 
   return (
-    <div className="space-y-1 rounded-lg border border-border">
-      {industries.length === 0 && (
-        <p className="p-4 text-sm text-muted-foreground">No industries yet. Add some on the Industries page first.</p>
-      )}
-      {industries.map((industry) => (
-        <label key={industry.id} className="flex items-center gap-2.5 border-b border-border p-4 last:border-b-0">
-          <Checkbox
-            checked={selected.includes(industry.id)}
-            onCheckedChange={(checked) => toggle(industry.id, checked === true)}
-          />
-          <span className="text-sm font-medium">{industry.name}</span>
-        </label>
-      ))}
-    </div>
+    <OrderedCheckboxPicker
+      items={industries.map((i) => ({ id: i.id, label: i.name }))}
+      selected={selected}
+      onChange={setSelected}
+      emptyMessage="No industries yet. Add some on the Industries page first."
+    />
+  );
+}
+
+function CategoriesLinksPicker({
+  columnIndex,
+  categories,
+}: {
+  columnIndex: number;
+  categories: CategoryOption[];
+}) {
+  const base = `footer.columns.${columnIndex}.source`;
+  const { selected, setSelected } = useOrderedPicker(base);
+
+  return (
+    <OrderedCheckboxPicker
+      items={categories.map((c) => ({ id: c.id, label: c.name }))}
+      selected={selected}
+      onChange={setSelected}
+      emptyMessage="No categories with products yet."
+    />
   );
 }
 

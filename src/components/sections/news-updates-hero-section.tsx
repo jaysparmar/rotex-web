@@ -19,17 +19,18 @@ function ArrowUpRight() {
 
 export function NewsUpdatesHeroSection({ highlighted }: { highlighted: ResourceItem[] }) {
   return (
-    <section className="pt-28 pb-16 lg:pt-32">
+    <section className="pt-28 pb-8 lg:pt-32 lg:pb-16">
       <div className="container flex flex-col gap-10">
         <SimpleBreadcrumb current="News & Updates" />
 
-        <div className="flex flex-col lg:flex-row justify-between items-start gap-10">
-          <h1 className="w-full lg:w-96 text-gradient-orange-dark text-2xl lg:text-4xl font-normal font-montserrat leading-8 lg:leading-10 shrink-0">
-            News & Updates You Can&apos;t Miss
-          </h1>
+        {highlighted.length > 0 && (
+          <div className="flex flex-col lg:flex-row justify-between items-start gap-10">
+            <h1 className="w-full lg:w-96 text-gradient-orange-dark text-2xl lg:text-4xl font-normal font-montserrat leading-8 lg:leading-10 shrink-0">
+              News & Updates You Can&apos;t Miss
+            </h1>
 
-          {/* Figma mobile: one card per row, 40px apart; two-up from sm */}
-          <div className="w-full grid grid-cols-1 sm:grid-cols-2 gap-10 sm:gap-5">
+            {/* Figma mobile: one card per row, 40px apart; two-up from sm */}
+            <div className="w-full grid grid-cols-1 sm:grid-cols-2 gap-10 sm:gap-5">
             {highlighted.map((post) => (
               <Link
                 key={post.slug}
@@ -39,9 +40,9 @@ export function NewsUpdatesHeroSection({ highlighted }: { highlighted: ResourceI
                 {/* Figma: thumbnail beside the arrow — 208×94 mobile, 171×94 desktop */}
                 <div className="self-stretch flex justify-between items-start gap-3">
                   <span className="relative w-52 lg:w-44 h-24 rounded-lg overflow-hidden shrink-0">
-                    <Image src={post.image} alt={post.title} fill className="object-cover" unoptimized />
+                    <Image src={post.image} alt={post.title} fill className="object-cover" />
                   </span>
-                  {/* brand orange (#ee3e23), not red-600 (#dc2626) which reads too dark */}
+                  {/* brand orange (#EF3E23), not [#EF3E23] (#dc2626) which reads too dark */}
                   <span className="size-10 lg:size-8 shrink-0 rounded-full bg-primary flex items-center justify-center text-white group-hover:rotate-45 transition-transform duration-300">
                     <ArrowUpRight />
                   </span>
@@ -57,8 +58,9 @@ export function NewsUpdatesHeroSection({ highlighted }: { highlighted: ResourceI
                 </div>
               </Link>
             ))}
+            </div>
           </div>
-        </div>
+        )}
       </div>
     </section>
   );

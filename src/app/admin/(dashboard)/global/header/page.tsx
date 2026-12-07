@@ -17,10 +17,11 @@ export default async function AdminGlobalHeaderPage() {
   });
 
   const categoryRows = await prisma.category.findMany({
+    where: { products: { some: {} } },
     select: { name: true },
     orderBy: { name: "asc" },
   });
-  const productCategories = categoryRows.map((r) => r.name);
+  const productCategories = [...new Set(categoryRows.map((r) => r.name))];
 
   return (
     <div className="space-y-6">
@@ -39,7 +40,7 @@ export default async function AdminGlobalHeaderPage() {
       </div>
 
       <HeaderConfigForm
-        initialData={{ logo: config.logo, header: config.header }}
+        initialData={{ logo: config.logo, favicon: config.favicon ?? { src: "" }, header: config.header }}
         footer={config.footer}
         industries={industries}
         productCategories={productCategories}

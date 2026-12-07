@@ -1,5 +1,7 @@
 -- AlterTable: roles + granted permissions on admin users
-ALTER TABLE "AdminUser" ADD COLUMN "role" TEXT NOT NULL DEFAULT 'COMPANY_ADMIN';
+-- Default SUPERADMIN: admins that existed before roles keep full access
+-- (also when the schema is applied with `prisma db push`).
+ALTER TABLE "AdminUser" ADD COLUMN "role" TEXT NOT NULL DEFAULT 'SUPERADMIN';
 ALTER TABLE "AdminUser" ADD COLUMN "permissions" TEXT NOT NULL DEFAULT '["products","categories","media"]';
 
 -- Existing admins keep full access.

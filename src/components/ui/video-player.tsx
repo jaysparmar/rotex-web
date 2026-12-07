@@ -1,6 +1,6 @@
 "use client";
 import { useState, useRef, useEffect } from "react";
-import { cn } from "@/lib/utils";
+import { cn, getYoutubeId } from "@/lib/utils";
 
 type VideoPlayerProps = {
   src: string;
@@ -30,10 +30,15 @@ export function VideoPlayer({
   showMuteToggle = false,
 }: VideoPlayerProps) {
   const [loaded, setLoaded] = useState(false);
+  // YouTube iframes stay a facade (thumbnail + play button) until clicked. One
+  // embed costs ~1MB of player JS plus the video stream before the user has
+  // asked for anything, which is most of the page's blocking time.
+  const [ytActivated, setYtActivated] = useState(false);
   const [isMuted, setIsMuted] = useState(muted);
   const [inView, setInView] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  const youtubeId = getYoutubeId(src);
 
   // Only fetch the video once it's near the viewport — mounting every slide's
   // <video src> eagerly makes them all compete for Chrome's ~6 connections
@@ -77,8 +82,8 @@ export function VideoPlayer({
         )}
       />
 
-      {/* Play icon overlay on skeleton */}
-      {!loaded && (
+      {/* Play icon overlay on skeleton (the YouTube facade draws its own) */}
+      {!loaded && !(youtubeId && !ytActivated) && (
         <div className="absolute inset-0 flex items-center justify-center z-10">
           <div className={cn("w-14 h-14 rounded-full flex items-center justify-center", iconBg)}>
             <svg viewBox="0 0 24 24" className={cn("w-6 h-6 fill-current ml-1", iconColor)}>
@@ -89,26 +94,78 @@ export function VideoPlayer({
       )}
 
       {/* Video */}
-      <video
-        ref={videoRef}
-        src={inView ? src : undefined}
-        preload={inView ? "auto" : "none"}
-        autoPlay={inView && autoPlay}
-        muted={muted}
-        loop={loop}
-        playsInline={playsInline}
-        controls={controls}
-        poster={poster}
-        onCanPlay={() => setLoaded(true)}
-        className={cn(
-          "w-full h-full object-cover transition-opacity duration-500",
-          loaded ? "opacity-100" : "opacity-0",
-          className
-        )}
-      />
+      {youtubeId ? (
+        ytActivated ? (
+          <iframe
+            src={`https://www.youtube.com/embed/${youtubeId}?${new URLSearchParams({
+              autoplay: "1",
+              mute: muted ? "1" : "0",
+              loop: loop ? "1" : "0",
+              playlist: loop ? youtubeId : "",
+              controls: controls ? "1" : "0",
+              playsinline: playsInline ? "1" : "0",
+            })}`}
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+            allowFullScreen
+            onLoad={() => setLoaded(true)}
+            className={cn(
+              "w-full h-full transition-opacity duration-500",
+              loaded ? "opacity-100" : "opacity-0",
+              className
+            )}
+          />
+        ) : (
+          <button
+            type="button"
+            aria-label="Play video"
+            onClick={() => setYtActivated(true)}
+            className="absolute inset-0 z-20 w-full h-full cursor-pointer"
+          >
+            {inView && (
+              <img
+                src={poster ?? `https://i.ytimg.com/vi/${youtubeId}/hqdefault.jpg`}
+                alt=""
+                loading="lazy"
+                decoding="async"
+                onLoad={() => setLoaded(true)}
+                className={cn(
+                  "w-full h-full object-cover transition-opacity duration-500",
+                  loaded ? "opacity-100" : "opacity-0",
+                  className
+                )}
+              />
+            )}
+            <span className="absolute inset-0 flex items-center justify-center">
+              <span className="flex size-16 items-center justify-center rounded-full bg-black/60 transition-colors duration-200 group-hover:bg-black/80">
+                <svg viewBox="0 0 24 24" className="size-7 fill-white ml-1">
+                  <path d="M8 5v14l11-7z" />
+                </svg>
+              </span>
+            </span>
+          </button>
+        )
+      ) : (
+        <video
+          ref={videoRef}
+          src={inView ? src : undefined}
+          preload={inView ? "auto" : "none"}
+          autoPlay={inView && autoPlay}
+          muted={muted}
+          loop={loop}
+          playsInline={playsInline}
+          controls={controls}
+          poster={poster}
+          onCanPlay={() => setLoaded(true)}
+          className={cn(
+            "w-full h-full object-cover transition-opacity duration-500",
+            loaded ? "opacity-100" : "opacity-0",
+            className
+          )}
+        />
+      )}
 
-      {/* Mute toggle — visible on hover */}
-      {showMuteToggle && loaded && (
+      {/* Mute toggle — visible on hover (native <video> only; YouTube iframe has its own controls) */}
+      {showMuteToggle && loaded && !youtubeId && (
         <button
           type="button"
           onClick={toggleMute}

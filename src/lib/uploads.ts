@@ -9,7 +9,7 @@ import path from "path";
   (or 404) on hosts that rebuild or use an ephemeral filesystem.
 */
 export const UPLOAD_DIR =
-  process.env.UPLOAD_DIR ?? path.join(process.cwd(), "public", "uploads");
+  process.env.UPLOAD_DIR ?? path.join(/*turbopackIgnore: true*/ process.cwd(), "public", "uploads");
 
 const CONTENT_TYPES: Record<string, string> = {
   ".jpg": "image/jpeg",
@@ -20,6 +20,18 @@ const CONTENT_TYPES: Record<string, string> = {
   ".gif": "image/gif",
   ".mp4": "video/mp4",
   ".webm": "video/webm",
+  // Browsers only render PDFs inline — everything else here downloads regardless
+  // of Content-Type, but a correct type still matters for the file the browser saves.
+  ".pdf": "application/pdf",
+  ".doc": "application/msword",
+  ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  ".xls": "application/vnd.ms-excel",
+  ".xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  ".ppt": "application/vnd.ms-powerpoint",
+  ".pptx": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+  ".zip": "application/zip",
+  ".csv": "text/csv",
+  ".txt": "text/plain",
 };
 
 export function contentTypeFor(filename: string): string {
@@ -31,8 +43,8 @@ export function contentTypeFor(filename: string): string {
   (../, absolute paths, encoded traversal).
 */
 export function resolveUploadPath(segments: string[]): string | null {
-  const target = path.resolve(UPLOAD_DIR, ...segments);
-  const root = path.resolve(UPLOAD_DIR);
+  const target = path.resolve(/*turbopackIgnore: true*/ UPLOAD_DIR, ...segments);
+  const root = path.resolve(/*turbopackIgnore: true*/ UPLOAD_DIR);
 
   if (target !== root && !target.startsWith(root + path.sep)) return null;
   return target;
