@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
+import { canAccessCompany, getAdmin } from "@/lib/access";
 import { Breadcrumb } from "@/components/admin/breadcrumb";
 import { VariantEditForm } from "@/components/admin/products/variant-edit-form";
 import { getAttributeValuesByKey } from "@/lib/products";
@@ -12,10 +13,10 @@ export default async function AdminNewVariantPage({
   const { id } = await params;
 
   const [product, attributeValues] = await Promise.all([
-    prisma.product.findUnique({ where: { id }, select: { id: true, name: true } }),
+    prisma.product.findUnique({ where: { id }, select: { id: true, name: true, companyId: true } }),
     getAttributeValuesByKey(),
   ]);
-  if (!product) notFound();
+  if (!product || !canAccessCompany(await getAdmin(), product.companyId)) notFound();
 
   return (
     <div className="space-y-6">

@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { companyIdScope, companyScope, getAdmin } from "@/lib/access";
 import { Breadcrumb } from "@/components/admin/breadcrumb";
 import { ProductList } from "@/components/admin/products/product-list";
 import { buildProductWhere, type ProductFilterParams } from "@/lib/product-filters";
@@ -18,7 +19,8 @@ export default async function AdminProductsPage({
   const q = filters.q ?? "";
   const page = Math.max(1, Number(pageParam) || 1);
 
-  const where = buildProductWhere(filters);
+  const admin = await getAdmin();
+  const where = { AND: [buildProductWhere(filters), companyScope(admin)] };
 
   const [products, total, companies, industries, attributeValues] = await Promise.all([
     prisma.product.findMany({
@@ -34,7 +36,7 @@ export default async function AdminProductsPage({
       },
     }),
     prisma.product.count({ where }),
-    getCompanyCategoryTree(),
+    getCompanyCategoryTree(companyIdScope(admin)),
     getIndustryTree(),
     getAttributeValuesByKey(),
   ]);

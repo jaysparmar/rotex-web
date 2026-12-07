@@ -1,9 +1,14 @@
 import { Breadcrumb } from "@/components/admin/breadcrumb";
 import { VariableImportWizard } from "@/components/admin/products/import/variable-import-wizard";
+import { companyIdScope, getAdmin } from "@/lib/access";
 import { getCompanyCategoryTree, getIndustryTree } from "@/lib/products";
 
 export default async function AdminVariableProductImportPage() {
-  const [companies, industries] = await Promise.all([getCompanyCategoryTree(), getIndustryTree()]);
+  const admin = await getAdmin();
+  const [companies, industries] = await Promise.all([
+    getCompanyCategoryTree(companyIdScope(admin)),
+    getIndustryTree(),
+  ]);
 
   return (
     <div className="space-y-6">

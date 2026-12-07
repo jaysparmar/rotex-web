@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
-import { auth } from "@/lib/auth";
+import { apiGuard, requirePermission } from "@/lib/access";
 import {
   analyzeVariableProductImport,
   applyVariableProductImportPlan,
@@ -9,16 +9,13 @@ import {
 } from "@/lib/variable-product-import";
 
 export async function POST(req: NextRequest) {
-  const session = await auth();
-  if (!session) {
-    return NextResponse.json(
-      { success: false, error: { code: "UNAUTHORIZED", message: "Sign in required" } },
-      { status: 401 }
-    );
-  }
+  const admin = await apiGuard(() => requirePermission("products"));
+  if (admin instanceof NextResponse) return admin;
 
   const body = (await req.json()) as { grid: ImportGrid; mapping: VariableImportMapping };
-  const plan = await analyzeVariableProductImport(body.grid, body.mapping);
+  const plan = await analyzeVariableProductImport(body.grid, body.mapping, {
+    companyIds: admin.isSuper ? undefined : admin.companyIds,
+  });
   const result = await applyVariableProductImportPlan(plan);
   revalidatePath("/admin/products");
   revalidatePath("/admin/attributes");

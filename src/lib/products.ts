@@ -1,8 +1,11 @@
 import { prisma } from "@/lib/prisma";
+import type { Prisma } from "@/generated/prisma/client";
 import { PRODUCT_ATTRIBUTES } from "@/lib/product-constants";
 
-export async function getCompanyCategoryTree() {
+/** Pass `companyIdScope(admin)` from `@/lib/access` to limit to the admin's companies. */
+export async function getCompanyCategoryTree(where: Prisma.CompanyWhereInput = {}) {
   return prisma.company.findMany({
+    where,
     orderBy: { name: "asc" },
     select: {
       id: true,

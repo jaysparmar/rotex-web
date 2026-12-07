@@ -158,10 +158,17 @@ function resolveProductFamily(config: ClassificationFieldConfig, firstRow: strin
   return { ok: true, id: match };
 }
 
+export type VariableImportScope = {
+  /** Limit category matching and product updates to these companies. Omit for all (superadmin). */
+  companyIds?: string[];
+};
+
 export async function analyzeVariableProductImport(
   grid: ImportGrid,
-  mapping: VariableImportMapping
+  mapping: VariableImportMapping,
+  scope: VariableImportScope = {}
 ): Promise<VariableImportPlan> {
+  const companyAllowed = (companyId: string) => !scope.companyIds || scope.companyIds.includes(companyId);
   const modelNumberCol = findSingleColumn(mapping, "modelNumber");
   if (modelNumberCol == null) return emptyPlan("No column is mapped to Model Number.");
 
@@ -200,7 +207,11 @@ export async function analyzeVariableProductImport(
   // Category is looked up across all companies at once (the company is derived from whichever
   // category matches), so a name/reference that matches more than one company's category is
   // excluded from the lookup entirely rather than silently picking one.
-  const companies = await prisma.company.findMany({ include: { categories: { include: { subCategories: true } } } });
+  // For company admins only their own companies' categories are considered.
+  const companies = await prisma.company.findMany({
+    where: scope.companyIds ? { id: { in: scope.companyIds } } : undefined,
+    include: { categories: { include: { subCategories: true } } },
+  });
 
   function addUnique(map: Map<string, string>, seen: Set<string>, key: string, id: string) {
     if (seen.has(key)) {
@@ -272,10 +283,15 @@ export async function analyzeVariableProductImport(
   // Existing products/variants for the Model Numbers present in this sheet
   const existingProducts = await prisma.product.findMany({
     where: { modelNumber: { in: [...groups.keys()] } },
-    select: { id: true, modelNumber: true },
+    select: { id: true, modelNumber: true, companyId: true },
   });
-  const existingProductIdByModelNumber = new Map(existingProducts.map((p) => [p.modelNumber, p.id] as const));
-  const existingProductIds = existingProducts.map((p) => p.id);
+  // Model Numbers are globally unique; ones owned by a company outside the scope are rejected below.
+  const foreignModelNumbers = new Set(
+    existingProducts.filter((p) => !companyAllowed(p.companyId)).map((p) => p.modelNumber)
+  );
+  const ownedProducts = existingProducts.filter((p) => companyAllowed(p.companyId));
+  const existingProductIdByModelNumber = new Map(ownedProducts.map((p) => [p.modelNumber, p.id] as const));
+  const existingProductIds = ownedProducts.map((p) => p.id);
   const existingVariantRows = existingProductIds.length
     ? await prisma.productVariant.findMany({
         where: { productId: { in: existingProductIds } },
@@ -310,6 +326,15 @@ export async function analyzeVariableProductImport(
   for (const [modelNumber, rows] of groups) {
     const firstRow = rows[0].cells;
     const firstRowNumber = rows[0].rowNumber;
+
+    if (foreignModelNumbers.has(modelNumber)) {
+      errors.push({
+        rowNumber: firstRowNumber,
+        modelNumber,
+        reason: "Model Number already exists under a company you don't have access to",
+      });
+      continue;
+    }
 
     const categoryLookup = mapping.categoryMatchBy === "importReference" ? categoryByImportReference : categoryByName;
     const category = resolveClassificationValue(

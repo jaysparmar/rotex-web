@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
+import { canAccessCompany, getAdmin } from "@/lib/access";
 import { Breadcrumb } from "@/components/admin/breadcrumb";
 import { VariantEditForm } from "@/components/admin/products/variant-edit-form";
 import { getAttributeValuesByKey } from "@/lib/products";
@@ -12,11 +13,11 @@ export default async function AdminVariantDetailPage({
   const { id, variantId } = await params;
 
   const [product, variant, attributeValues] = await Promise.all([
-    prisma.product.findUnique({ where: { id }, select: { id: true, name: true } }),
+    prisma.product.findUnique({ where: { id }, select: { id: true, name: true, companyId: true } }),
     prisma.productVariant.findUnique({ where: { id: variantId } }),
     getAttributeValuesByKey(),
   ]);
-  if (!product) notFound();
+  if (!product || !canAccessCompany(await getAdmin(), product.companyId)) notFound();
   if (!variant || variant.productId !== product.id) notFound();
 
   return (

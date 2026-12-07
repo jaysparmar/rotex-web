@@ -11,6 +11,8 @@ import { Button } from "@/components/ui/button";
 
 const DEMO_EMAIL = "admin@rotex.com";
 const DEMO_PASSWORD = "changeme123";
+// The demo account is a superadmin, so never offer it outside local development.
+const SHOW_DEMO = process.env.NODE_ENV === "development";
 
 export default function AdminLoginPage() {
   const router = useRouter();
@@ -111,15 +113,19 @@ export default function AdminLoginPage() {
               {loading ? "Signing in..." : "Sign in"}
             </Button>
 
-            <div className="flex items-center gap-3 py-1">
-              <div className="h-px flex-1 bg-border" />
-              <span className="text-[11px] uppercase tracking-wide text-muted-foreground">or</span>
-              <div className="h-px flex-1 bg-border" />
-            </div>
+            {SHOW_DEMO && (
+              <>
+                <div className="flex items-center gap-3 py-1">
+                  <div className="h-px flex-1 bg-border" />
+                  <span className="text-[11px] uppercase tracking-wide text-muted-foreground">or</span>
+                  <div className="h-px flex-1 bg-border" />
+                </div>
 
-            <Button type="button" variant="outline" onClick={fillDemoCreds} className="h-10 w-full">
-              Use demo credentials
-            </Button>
+                <Button type="button" variant="outline" onClick={fillDemoCreds} className="h-10 w-full">
+                  Use demo credentials
+                </Button>
+              </>
+            )}
           </form>
         </CardContent>
       </Card>

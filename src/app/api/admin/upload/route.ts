@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { writeFile, mkdir } from "fs/promises";
 import path from "path";
-import { auth } from "@/lib/auth";
+import { apiGuard, getAdmin } from "@/lib/access";
 import { UPLOAD_DIR } from "@/lib/uploads";
 
 const ALLOWED_TYPES = new Set([
@@ -21,10 +21,9 @@ const MAX_SIZE_MB = 200;
 const MAX_SIZE = MAX_SIZE_MB * 1024 * 1024;
 
 export async function POST(req: NextRequest) {
-  const session = await auth();
-  if (!session) {
-    return NextResponse.json({ success: false, error: { code: "UNAUTHORIZED", message: "Sign in required" } }, { status: 401 });
-  }
+  // Any signed-in admin may upload: every editor (products, categories, pages) uploads images.
+  const guard = await apiGuard(getAdmin);
+  if (guard instanceof NextResponse) return guard;
 
   const formData = await req.formData();
   const file = formData.get("file");

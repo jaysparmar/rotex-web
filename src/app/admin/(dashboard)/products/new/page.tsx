@@ -1,9 +1,14 @@
 import { Breadcrumb } from "@/components/admin/breadcrumb";
 import { ProductEditForm } from "@/components/admin/products/product-edit-form";
+import { companyIdScope, getAdmin } from "@/lib/access";
 import { getCompanyCategoryTree, getIndustryTree } from "@/lib/products";
 
 export default async function AdminNewProductPage() {
-  const [companies, industries] = await Promise.all([getCompanyCategoryTree(), getIndustryTree()]);
+  const admin = await getAdmin();
+  const [companies, industries] = await Promise.all([
+    getCompanyCategoryTree(companyIdScope(admin)),
+    getIndustryTree(),
+  ]);
 
   return (
     <div className="space-y-6">

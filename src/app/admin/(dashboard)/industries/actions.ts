@@ -1,6 +1,7 @@
 "use server";
 
 import { prisma } from "@/lib/prisma";
+import { requirePermission } from "@/lib/access";
 import { revalidatePath } from "next/cache";
 
 type IndustryData = {
@@ -37,22 +38,26 @@ function revalidateIndustry(slug: string) {
 }
 
 export async function createIndustry(data: IndustryData) {
+  await requirePermission("industries");
   const industry = await prisma.industry.create({ data });
   revalidateIndustry(industry.slug);
   return { id: industry.id };
 }
 
 export async function updateIndustry(id: string, data: IndustryData) {
+  await requirePermission("industries");
   const industry = await prisma.industry.update({ where: { id }, data });
   revalidateIndustry(industry.slug);
 }
 
 export async function deleteIndustry(id: string) {
+  await requirePermission("industries");
   const industry = await prisma.industry.delete({ where: { id } });
   revalidateIndustry(industry.slug);
 }
 
 export async function createSubIndustry(industryId: string, data: SubIndustryData) {
+  await requirePermission("industries");
   const industry = await prisma.industry.findUniqueOrThrow({ where: { id: industryId } });
   const subIndustry = await prisma.subIndustry.create({
     data: {
@@ -67,6 +72,7 @@ export async function createSubIndustry(industryId: string, data: SubIndustryDat
 }
 
 export async function updateSubIndustry(id: string, data: SubIndustryData) {
+  await requirePermission("industries");
   const subIndustry = await prisma.subIndustry.update({
     where: { id },
     data,
@@ -77,6 +83,7 @@ export async function updateSubIndustry(id: string, data: SubIndustryData) {
 }
 
 export async function deleteSubIndustry(id: string) {
+  await requirePermission("industries");
   const subIndustry = await prisma.subIndustry.delete({ where: { id }, include: { industry: true } });
   revalidateIndustry(subIndustry.industry.slug);
 }

@@ -1,6 +1,7 @@
 "use server";
 
 import { prisma } from "@/lib/prisma";
+import { requirePermission } from "@/lib/access";
 import { revalidatePath } from "next/cache";
 import type { ProductAttributeKey } from "@/lib/product-constants";
 
@@ -9,6 +10,7 @@ function revalidateAttributes() {
 }
 
 export async function createAttributeValue(attribute: ProductAttributeKey, value: string) {
+  await requirePermission("attributes");
   const trimmed = value.trim();
   if (!trimmed) return;
 
@@ -25,6 +27,7 @@ export async function createAttributeValue(attribute: ProductAttributeKey, value
 }
 
 export async function deleteAttributeValue(id: string) {
+  await requirePermission("attributes");
   await prisma.attributeValue.delete({ where: { id } });
   revalidateAttributes();
 }

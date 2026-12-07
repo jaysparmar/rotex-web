@@ -19,7 +19,22 @@ model AdminUser {
   email     String   @unique
   password  String
   name      String?
+  /// "SUPERADMIN" | "COMPANY_ADMIN"
+  role        String             @default("COMPANY_ADMIN")
+  /// JSON array of permission keys (see src/lib/permissions.ts). Ignored for SUPERADMIN.
+  permissions String             @default("[\"products\",\"categories\",\"media\"]")
+  companies   AdminUserCompany[]
   createdAt DateTime @default(now())
+}
+
+model AdminUserCompany {
+  adminUser   AdminUser @relation(fields: [adminUserId], references: [id], onDelete: Cascade)
+  adminUserId String
+  company     Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  companyId   String
+
+  @@id([adminUserId, companyId])
+  @@index([companyId])
 }
 
 model Product {
@@ -108,6 +123,7 @@ model Company {
   name       String
   categories Category[]
   products   Product[]
+  admins     AdminUserCompany[]
   createdAt  DateTime   @default(now())
   updatedAt  DateTime   @updatedAt
 }

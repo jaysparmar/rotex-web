@@ -1,18 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import * as XLSX from "xlsx";
-import { auth } from "@/lib/auth";
+import { apiGuard, requirePermission } from "@/lib/access";
 
 const MAX_SIZE_MB = 20;
 const MAX_SIZE = MAX_SIZE_MB * 1024 * 1024;
 
 export async function POST(req: NextRequest) {
-  const session = await auth();
-  if (!session) {
-    return NextResponse.json(
-      { success: false, error: { code: "UNAUTHORIZED", message: "Sign in required" } },
-      { status: 401 }
-    );
-  }
+  const guard = await apiGuard(() => requirePermission("products"));
+  if (guard instanceof NextResponse) return guard;
 
   const formData = await req.formData();
   const file = formData.get("file");

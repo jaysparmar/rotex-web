@@ -1,7 +1,10 @@
+import { notFound } from "next/navigation";
+import { getAdmin } from "@/lib/access";
 import { Breadcrumb } from "@/components/admin/breadcrumb";
 import { CompanyEditForm } from "@/components/admin/companies/company-edit-form";
 
-export default function AdminNewCompanyPage() {
+export default async function AdminNewCompanyPage() {
+  if (!(await getAdmin()).isSuper) notFound();
   return (
     <div className="space-y-6">
       <div className="flex items-start justify-between gap-4">

@@ -16,11 +16,11 @@ async function main() {
 
   await prisma.adminUser.upsert({
     where: { email },
-    update: {},
-    create: { email, password: hash, name: "Admin" },
+    update: { role: "SUPERADMIN" },
+    create: { email, password: hash, name: "Admin", role: "SUPERADMIN" },
   });
 
-  console.log(`Admin user ready: ${email}`);
+  console.log(`Superadmin user ready: ${email}`);
 
   await prisma.$disconnect();
 

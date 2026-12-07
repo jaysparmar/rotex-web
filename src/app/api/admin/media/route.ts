@@ -1,12 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { auth } from "@/lib/auth";
+import { apiGuard, getAdmin } from "@/lib/access";
 
 export async function GET(req: NextRequest) {
-  const session = await auth();
-  if (!session) {
-    return NextResponse.json({ success: false, error: { code: "UNAUTHORIZED", message: "Sign in required" } }, { status: 401 });
-  }
+  // Media is shared: any signed-in admin may browse/register it (editors pick images from it).
+  const guard = await apiGuard(getAdmin);
+  if (guard instanceof NextResponse) return guard;
 
   const type = req.nextUrl.searchParams.get("type");
   const assets = await prisma.mediaAsset.findMany({
@@ -18,10 +17,9 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  const session = await auth();
-  if (!session) {
-    return NextResponse.json({ success: false, error: { code: "UNAUTHORIZED", message: "Sign in required" } }, { status: 401 });
-  }
+  // Media is shared: any signed-in admin may browse/register it (editors pick images from it).
+  const guard = await apiGuard(getAdmin);
+  if (guard instanceof NextResponse) return guard;
 
   const body = await req.json();
   const { url, type, filename, alt } = body as { url?: string; type?: string; filename?: string; alt?: string };

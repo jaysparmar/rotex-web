@@ -1,9 +1,12 @@
 import { prisma } from "@/lib/prisma";
+import { companyIdScope, getAdmin } from "@/lib/access";
 import { Breadcrumb } from "@/components/admin/breadcrumb";
 import { CompanyList } from "@/components/admin/companies/company-list";
 
 export default async function AdminCompaniesPage() {
+  const admin = await getAdmin();
   const companies = await prisma.company.findMany({
+    where: companyIdScope(admin),
     orderBy: { createdAt: "asc" },
     include: {
       categories: { select: { id: true } },
@@ -29,7 +32,7 @@ export default async function AdminCompaniesPage() {
         <Breadcrumb items={[{ label: "Dashboard", href: "/admin" }, { label: "Companies" }]} />
       </div>
 
-      <CompanyList companies={rows} />
+      <CompanyList companies={rows} canManageCompanies={admin.isSuper} />
     </div>
   );
 }

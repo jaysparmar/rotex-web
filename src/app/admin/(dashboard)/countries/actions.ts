@@ -1,6 +1,7 @@
 "use server";
 
 import { prisma } from "@/lib/prisma";
+import { requirePermission } from "@/lib/access";
 import { revalidatePath } from "next/cache";
 
 type CountryInput = {
@@ -30,21 +31,25 @@ function toData(input: CountryInput) {
 }
 
 export async function createCountry(data: CountryInput) {
+  await requirePermission("countries");
   await prisma.country.create({ data: toData(data) });
   revalidateCountries();
 }
 
 export async function updateCountry(id: string, data: CountryInput) {
+  await requirePermission("countries");
   await prisma.country.update({ where: { id }, data: toData(data) });
   revalidateCountries();
 }
 
 export async function deleteCountry(id: string) {
+  await requirePermission("countries");
   await prisma.country.delete({ where: { id } });
   revalidateCountries();
 }
 
 export async function toggleCountryPublished(id: string, published: boolean) {
+  await requirePermission("countries");
   await prisma.country.update({ where: { id }, data: { published } });
   revalidateCountries();
 }

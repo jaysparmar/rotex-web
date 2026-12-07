@@ -21,7 +21,12 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         const valid = await bcrypt.compare(password, admin.password);
         if (!valid) return null;
 
-        return { id: admin.id, email: admin.email, name: admin.name ?? undefined };
+        return {
+          id: admin.id,
+          email: admin.email,
+          name: admin.name ?? undefined,
+          role: admin.role,
+        };
       },
     }),
   ],
@@ -30,5 +35,22 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   },
   session: {
     strategy: "jwt",
+  },
+  callbacks: {
+    jwt({ token, user }) {
+      if (user) {
+        token.id = user.id;
+        token.role = user.role;
+      }
+      return token;
+    },
+    session({ session, token }) {
+      if (session.user) {
+        // `token.sub` covers sessions created before `id` was added to the token.
+        session.user.id = (token.id ?? token.sub) as string;
+        session.user.role = token.role as string;
+      }
+      return session;
+    },
   },
 });

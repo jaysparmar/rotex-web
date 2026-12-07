@@ -10,7 +10,14 @@ import { deleteCompany } from "@/app/admin/(dashboard)/companies/actions";
 
 type CompanyRow = { id: string; name: string; slug: string; categoryCount: number };
 
-export function CompanyList({ companies }: { companies: CompanyRow[] }) {
+export function CompanyList({
+  companies,
+  canManageCompanies = true,
+}: {
+  companies: CompanyRow[];
+  /** Creating/deleting companies is superadmin-only. */
+  canManageCompanies?: boolean;
+}) {
   const [pending, startTransition] = useTransition();
   const [toDelete, setToDelete] = useState<CompanyRow | null>(null);
 
@@ -30,14 +37,16 @@ export function CompanyList({ companies }: { companies: CompanyRow[] }) {
 
   return (
     <div className="space-y-4">
-      <div className="flex justify-end">
-        <Link href="/admin/companies/new">
-          <Button size="sm" className="gap-1.5">
-            <Plus className="size-3.5" />
-            New Company
-          </Button>
-        </Link>
-      </div>
+      {canManageCompanies && (
+        <div className="flex justify-end">
+          <Link href="/admin/companies/new">
+            <Button size="sm" className="gap-1.5">
+              <Plus className="size-3.5" />
+              New Company
+            </Button>
+          </Link>
+        </div>
+      )}
 
       <div className="overflow-hidden rounded-lg border border-border">
         <table className="w-full text-left text-sm">
@@ -65,16 +74,18 @@ export function CompanyList({ companies }: { companies: CompanyRow[] }) {
                 <td className="py-2.5 pr-5">
                   <div className="flex items-center justify-end gap-3">
                     <Link href={`/admin/companies/${company.id}`} className="text-sm font-medium text-primary hover:underline">
-                      Edit
+                      {canManageCompanies ? "Edit" : "Categories"}
                     </Link>
-                    <Button
-                      variant="ghost"
-                      size="icon-sm"
-                      disabled={pending}
-                      onClick={() => setToDelete(company)}
-                    >
-                      <Trash2 className="size-3.5 text-destructive" />
-                    </Button>
+                    {canManageCompanies && (
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        disabled={pending}
+                        onClick={() => setToDelete(company)}
+                      >
+                        <Trash2 className="size-3.5 text-destructive" />
+                      </Button>
+                    )}
                   </div>
                 </td>
               </tr>

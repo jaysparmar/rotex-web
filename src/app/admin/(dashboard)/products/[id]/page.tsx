@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
+import { canAccessCompany, companyIdScope, getAdmin } from "@/lib/access";
 import { Breadcrumb } from "@/components/admin/breadcrumb";
 import { Badge } from "@/components/ui/badge";
 import { ProductEditForm } from "@/components/admin/products/product-edit-form";
@@ -13,6 +14,7 @@ export default async function AdminProductDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
+  const admin = await getAdmin();
 
   const [product, companies, industries] = await Promise.all([
     prisma.product.findUnique({
@@ -23,11 +25,11 @@ export default async function AdminProductDetailPage({
         variants: { orderBy: { createdAt: "asc" } },
       },
     }),
-    getCompanyCategoryTree(),
+    getCompanyCategoryTree(companyIdScope(admin)),
     getIndustryTree(),
   ]);
 
-  if (!product) notFound();
+  if (!product || !canAccessCompany(admin, product.companyId)) notFound();
 
   return (
     <div className="space-y-6">

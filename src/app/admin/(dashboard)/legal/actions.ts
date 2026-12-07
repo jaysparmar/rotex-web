@@ -1,6 +1,7 @@
 "use server";
 
 import { prisma } from "@/lib/prisma";
+import { requirePermission } from "@/lib/access";
 import { revalidatePath } from "next/cache";
 
 const PUBLIC_PATH: Record<string, string> = {
@@ -9,6 +10,7 @@ const PUBLIC_PATH: Record<string, string> = {
 };
 
 export async function saveLegalPage(key: string, data: { title: string; content: string }) {
+  await requirePermission("legal");
   await prisma.legalPage.update({ where: { key }, data });
 
   revalidatePath("/admin/legal");

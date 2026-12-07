@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
+import { pageCompanyGuard } from "@/lib/access";
 import { Breadcrumb } from "@/components/admin/breadcrumb";
 import { CompanyEditForm } from "@/components/admin/companies/company-edit-form";
 import { CategoryList } from "@/components/admin/companies/category-list";
@@ -10,6 +11,7 @@ export default async function AdminCompanyDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
+  const admin = await pageCompanyGuard(id);
 
   const company = await prisma.company.findUnique({
     where: { id },
@@ -44,7 +46,7 @@ export default async function AdminCompanyDetailPage({
         />
       </div>
 
-      <CompanyEditForm company={company} />
+      {admin.isSuper && <CompanyEditForm company={company} />}
 
       <CategoryList companyId={company.id} categories={company.categories} />
     </div>

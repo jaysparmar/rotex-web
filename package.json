@@ -8,6 +8,7 @@
     "start": "kill -9 $(lsof -t -i:5007) 2>/dev/null; next start -p 5007",
     "lint": "eslint",
     "seed": "tsx prisma/seed.ts",
+    "admin:user": "tsx prisma/admin-user.ts",
     "seed:export": "tsx scripts/export-seed-data.ts",
     "postinstall": "node scripts/copy-tinymce.mjs && patch-package"
   },

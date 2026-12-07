@@ -1,12 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { auth } from "@/lib/auth";
+import { apiGuard, requireSuperadmin } from "@/lib/access";
 
 export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const session = await auth();
-  if (!session) {
-    return NextResponse.json({ success: false, error: { code: "UNAUTHORIZED", message: "Sign in required" } }, { status: 401 });
-  }
+  // Media is shared across companies, so only superadmins may delete it.
+  const guard = await apiGuard(requireSuperadmin);
+  if (guard instanceof NextResponse) return guard;
 
   const { id } = await params;
   await prisma.mediaAsset.delete({ where: { id } });

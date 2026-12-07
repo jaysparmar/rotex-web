@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
+import { pageCompanyGuard } from "@/lib/access";
 import { Breadcrumb } from "@/components/admin/breadcrumb";
 import { SubCategoryEditForm } from "@/components/admin/companies/sub-category-edit-form";
 
@@ -9,6 +10,7 @@ export default async function AdminNewSubCategoryPage({
   params: Promise<{ id: string; catId: string }>;
 }) {
   const { id, catId } = await params;
+  await pageCompanyGuard(id);
 
   const company = await prisma.company.findUnique({ where: { id }, select: { id: true, name: true } });
   if (!company) notFound();
