@@ -128,12 +128,12 @@ export function HeroSection({ slides = defaultSlides }: HeroSectionProps) {
         {/* Full-background slides push the title/body to the top of the canvas and leave the
             CTA row + slide nav at the bottom (`justify-between`); hexagon slides stay
             bottom-anchored as a group. */}
-        <div className={`relative lg:absolute z-30 flex flex-col justify-center gap-5 lg:gap-9 px-5 pt-30 pb-0 lg:px-0 lg:pt-0 lg:left-[80px] lg:right-[5.49%] lg:top-24 lg:bottom-[48px] ${isFullBg ? "lg:justify-between" : "lg:justify-end"}`}>
+        <div className={`relative lg:absolute z-30 flex flex-col justify-center gap-5 lg:gap-9 px-5 pt-30 pb-0 lg:px-0 lg:pt-0 lg:left-[80px] lg:right-[5.49%] ${isFullBg ? "lg:top-24 lg:bottom-[48px] lg:justify-center" : "lg:top-24 lg:bottom-[48px] lg:justify-end"}`}>
 
           {/* Fixed min-height so the button/nav row below stays put across slides —
               text length varies per slide, so without this the row shifted up/down
               on every Next/Prev click. */}
-          <div className="relative min-h-[128px] lg:min-h-[210px]">
+          <div className={`relative min-h-[128px] ${isFullBg ? "" : "lg:min-h-[210px]"}`}>
             <AnimatePresence mode="wait">
               <motion.div
                 key={slide.id}
@@ -188,7 +188,7 @@ export function HeroSection({ slides = defaultSlides }: HeroSectionProps) {
               ))}
             </div>
 
-            {hasMultipleSlides && (
+            {hasMultipleSlides && !isFullBg && (
               <nav aria-label="Banner navigation" className="inline-flex items-center gap-4">
                 <ArrowBtn dir="prev" onClick={prev} />
                 <ArrowBtn dir="next" onClick={next} />
@@ -223,6 +223,14 @@ export function HeroSection({ slides = defaultSlides }: HeroSectionProps) {
           )}
 
         </div>
+
+        {/* Full-bg desktop: arrows pinned bottom-right, independent of the text/CTA group above. */}
+        {isFullBg && hasMultipleSlides && (
+          <nav aria-label="Banner navigation" className="hidden lg:inline-flex absolute z-30 items-center gap-4 right-[5.49%] bottom-[48px]">
+            <ArrowBtn dir="prev" onClick={prev} />
+            <ArrowBtn dir="next" onClick={next} />
+          </nav>
+        )}
       </div>
     </section>
   );
