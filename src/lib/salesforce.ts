@@ -1,6 +1,9 @@
 // Pushes leads from our forms into Salesforce (createLeadAPI apex rest endpoint).
-// Dev org creds today — Salesforce team swaps SALESFORCE_AUTH_URL/API_URL to the
-// live org once this is verified against their sandbox.
+// Defaults point at the live Rotex org. Override SALESFORCE_AUTH_URL / SALESFORCE_API_URL
+// (e.g. with the sandbox URLs) for local testing. SALESFORCE_CLIENT_ID and
+// SALESFORCE_CLIENT_SECRET must be the live org's connected-app credentials.
+const DEFAULT_AUTH_URL = "https://rotex.my.salesforce.com/services/oauth2/token";
+const DEFAULT_API_URL = "https://rotex.my.salesforce.com/services/apexrest/createleadapi";
 
 type SalesforceLead = {
   formSource: string;
@@ -24,7 +27,7 @@ let cachedToken: { value: string; expiresAt: number } | null = null;
 async function getAccessToken(): Promise<string> {
   if (cachedToken && cachedToken.expiresAt > Date.now()) return cachedToken.value;
 
-  const authUrl = process.env.SALESFORCE_AUTH_URL;
+  const authUrl = process.env.SALESFORCE_AUTH_URL || DEFAULT_AUTH_URL;
   const clientId = process.env.SALESFORCE_CLIENT_ID;
   const clientSecret = process.env.SALESFORCE_CLIENT_SECRET;
   if (!authUrl || !clientId || !clientSecret) {
@@ -92,8 +95,7 @@ export function toSalesforceLead(enquiry: {
 }
 
 export async function createSalesforceLead(lead: SalesforceLead): Promise<void> {
-  const apiUrl = process.env.SALESFORCE_API_URL;
-  if (!apiUrl) throw new Error("SALESFORCE_API_URL is not configured");
+  const apiUrl = process.env.SALESFORCE_API_URL || DEFAULT_API_URL;
 
   const token = await getAccessToken();
 
