@@ -123,6 +123,15 @@
                       "description": "Update with Latest Trends & Technology"
                     }
                   ]
+                },
+                {
+                  "groups": [
+                    {
+                      "heading": "CSR",
+                      "href": "/csr",
+                      "description": "Our commitment to communities and sustainability"
+                    }
+                  ]
                 }
               ],
               "image": "/mega-menu/stay-informed.png",

@@ -6,6 +6,8 @@ import { AnimatePresence, motion } from "framer-motion";
 import { VideoPlayer } from "@/components/ui/video-player";
 import { ImageView } from "@/components/ui/image-view";
 import { RotexArrow } from "@/components/ui/rotex-arrow";
+import { getYoutubeId } from "@/lib/utils";
+import defaultPoster from "@/assets/Images/breadcurmbBackgrounds/default_bg.jpg";
 
 function ArrowBtn({
   dir,
@@ -37,7 +39,7 @@ type Slide = {
   layout?: "hexagon" | "fullBg";
   title: { prefix: string; highlight: string; suffix: string };
   description: string;
-  media: { type: "image" | "video"; src: string; alt?: string; mobileSrc?: string };
+  media: { type: "image" | "video"; src: string; alt?: string; mobileSrc?: string; poster?: string };
   cta_buttons: CtaButton[];
 };
 
@@ -58,6 +60,12 @@ const defaultSlides: Slide[] = [
     ],
   },
 ];
+
+/* Admin-set thumbnail, else the default image. YouTube links without one keep
+   YouTube's own thumbnail. */
+function videoPoster(media: Slide["media"]) {
+  return media.poster || (getYoutubeId(media.src) ? undefined : defaultPoster.src);
+}
 
 /* Figma: 577×496 exact */
 const HEX_W = 577;
@@ -108,10 +116,12 @@ export function HeroSection({ slides = defaultSlides }: HeroSectionProps) {
       <div className={`relative w-full max-w-[1440px] lg:h-[740px] ${isFullBg ? "min-h-[600px]" : ""}`}>
 
         {!isFullBg && (
-          /* Hex slider — desktop only; Figma: left 784px (54.44%), top 160px */
+          /* Hex slider — desktop only; Figma: left 784px (54.44%), width 577px (40.07%),
+             centred on y=408 (top 160px at full size). Percentages keep it inside the
+             canvas between `lg` and 1440px. */
           <div
-            className="absolute z-20 hidden lg:block"
-            style={{ left: "54.44%", top: "160px" }}
+            className="absolute z-20 hidden lg:block -translate-y-1/2"
+            style={{ left: "54.44%", top: "408px", width: "40.07%" }}
           >
             <HexSlider index={index} media={slide.media} title={titleText} fadeIn={fadeIn} />
           </div>
@@ -145,7 +155,7 @@ export function HeroSection({ slides = defaultSlides }: HeroSectionProps) {
               >
                 {/* Figma — mobile: 24px / leading-8; desktop: 48px / leading-[58px] */}
                 <h1
-                  className="max-w-[597px] text-white font-normal leading-8 lg:leading-[58px]"
+                  className={`max-w-[597px] ${isFullBg ? "" : "lg:max-w-[min(597px,calc(54.44vw-100px))]"} text-white font-normal leading-8 lg:leading-[58px]`}
                   style={{
                     fontFamily: "'Montserrat', sans-serif",
                     fontSize: "clamp(24px, 3.33vw, 48px)",
@@ -163,7 +173,7 @@ export function HeroSection({ slides = defaultSlides }: HeroSectionProps) {
 
                 {/* Body Copy 2 on mobile (14px), Body Copy 1 on desktop (16px) — per design team feedback, was too small at 12px */}
                 <p
-                  className="max-w-[547px] text-stone-300 lg:text-subtext text-sm lg:text-base font-medium leading-5 lg:leading-6"
+                  className={`max-w-[547px] ${isFullBg ? "" : "lg:max-w-[min(547px,calc(54.44vw-100px))]"} text-stone-300 lg:text-subtext text-sm lg:text-base font-medium leading-5 lg:leading-6`}
                   style={{ fontFamily: "'Montserrat', sans-serif" }}
                 >
                   {slide.description}
@@ -211,7 +221,7 @@ export function HeroSection({ slides = defaultSlides }: HeroSectionProps) {
                 clipped by the section's overflow-hidden. Nav arrows stay within the visible area. */
             <div className="relative mt-2 -mr-10 lg:hidden">
               <div className="w-[112%]">
-                <HexSlider index={index} media={slide.media} title={titleText} fluid />
+                <HexSlider index={index} media={slide.media} title={titleText} />
               </div>
               {hasMultipleSlides && (
                 <nav aria-label="Banner navigation" className="absolute right-[15%] bottom-2 inline-flex items-center gap-3">
@@ -287,7 +297,7 @@ function SlideBackgroundMedia({
           className="absolute inset-0"
         >
           {media.type === "video" ? (
-            <VideoPlayer src={media.src} variant="dark" containerClassName="w-full h-full" />
+            <VideoPlayer src={media.src} poster={videoPoster(media)} variant="dark" containerClassName="w-full h-full" />
           ) : (
             <>
               {media.mobileSrc && (
@@ -322,13 +332,11 @@ function HexSlider({
   index,
   media,
   title,
-  fluid = false,
   fadeIn = { opacity: 0 },
 }: {
   index: number;
   media: Slide["media"];
   title: string;
-  fluid?: boolean;
   fadeIn?: { opacity: number } | false;
 }) {
   /* Unique per instance — this component renders twice (desktop + mobile),
@@ -338,15 +346,10 @@ function HexSlider({
   const clipId = `hex-clip-bb-${uid}`;
   const gradId = `hex-stroke-grad-${uid}`;
 
-  /* Fluid: scales to the parent's width via aspect-ratio instead of a fixed
-     577×496 box — the clip-path (objectBoundingBox) and stroke SVG (viewBox)
-     already scale, so no transform is needed and nothing overflows the viewport. */
-  const sizeStyle = fluid
-    ? { width: "100%", aspectRatio: `${HEX_W} / ${HEX_H}`, position: "relative" as const }
-    : { width: HEX_W, height: HEX_H, position: "relative" as const, flexShrink: 0 };
-
   return (
-    <div style={sizeStyle}>
+    /* Scales to the parent's width; the clip-path (objectBoundingBox) and stroke
+       SVG (viewBox) scale with it. */
+    <div style={{ width: "100%", aspectRatio: `${HEX_W} / ${HEX_H}`, position: "relative" }}>
 
       {/* Declares clip path in normalised 0–1 coords — scales with container */}
       <svg width="0" height="0" style={{ position: "absolute" }} aria-hidden>
@@ -378,6 +381,7 @@ function HexSlider({
             {media.type === "video" ? (
               <VideoPlayer
                 src={media.src}
+                poster={videoPoster(media)}
                 variant="dark"
                 containerClassName="w-full h-full"
               />

@@ -82,8 +82,15 @@ export function VideoPlayer({
         )}
       />
 
+      {/* Thumbnail — stands in for the skeleton until the video can play, and stays
+          if it never does (slow network, blocked autoplay, broken file). The
+          YouTube facade below draws its own. */}
+      {poster && !youtubeId && !loaded && (
+        <img src={poster} alt="" decoding="async" className="absolute inset-0 w-full h-full object-cover" />
+      )}
+
       {/* Play icon overlay on skeleton (the YouTube facade draws its own) */}
-      {!loaded && !(youtubeId && !ytActivated) && (
+      {!loaded && !poster && !(youtubeId && !ytActivated) && (
         <div className="absolute inset-0 flex items-center justify-center z-10">
           <div className={cn("w-14 h-14 rounded-full flex items-center justify-center", iconBg)}>
             <svg viewBox="0 0 24 24" className={cn("w-6 h-6 fill-current ml-1", iconColor)}>

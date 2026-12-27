@@ -20,7 +20,7 @@ type Slide = {
   layout?: "hexagon" | "fullBg";
   title: { prefix: string; highlight: string; suffix: string };
   description: string;
-  media: { type: "image" | "video"; src: string; alt?: string; mobileSrc?: string };
+  media: { type: "image" | "video"; src: string; alt?: string; mobileSrc?: string; poster?: string };
   cta_buttons: CtaButton[];
 };
 type FormValues = { enabled: boolean; slides: Slide[] };
@@ -150,6 +150,12 @@ function SlideCard({ slideIndex, onRemove }: { slideIndex: number; onRemove: () 
             )}
           />
           <MediaField name={`slides.${slideIndex}.media`} mediaType={mediaType ?? "image"} />
+          {mediaType === "video" && (
+            <FlatImageField
+              name={`slides.${slideIndex}.media.poster`}
+              label="Video Thumbnail (optional, a default image shows if empty)"
+            />
+          )}
           {mediaType === "image" && (
             <FlatImageField
               name={`slides.${slideIndex}.media.mobileSrc`}
