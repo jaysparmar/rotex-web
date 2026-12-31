@@ -2,7 +2,7 @@ import { CareerHeroSection } from "@/components/sections/career-hero-section";
 import { CareerValuesSection } from "@/components/sections/career-values-section";
 import { CareerGallerySection } from "@/components/sections/career-gallery-section";
 import { CareerWhySection } from "@/components/sections/career-why-section";
-import { CareerOpenPositionsSection } from "@/components/sections/career-open-positions-section";
+import { CareerPortalSection } from "@/components/sections/career-portal-section";
 import { CareerFormSection } from "@/components/sections/career-form-section";
 import type { Metadata } from "next";
 import { fetchCareerSection } from "@/lib/site-api";
@@ -44,7 +44,7 @@ export default async function CareerPage() {
           title={hero.title}
           description={hero.description}
           cta={hero.cta}
-          hasOpenPositions={jobRecords.length > 0}
+          hasOpenPositions={positions?.enabled}
         />
       )}
 
@@ -58,28 +58,9 @@ export default async function CareerPage() {
         <CareerWhySection heading={why.heading} description={why.description} cards={why.cards} />
       )}
 
-      {positions?.enabled && (
-        <CareerOpenPositionsSection
-          heading={positions.heading}
-          jobs={jobRecords.map((j) => ({
-            id: j.id,
-            company: j.company,
-            title: j.title,
-            category: j.category,
-            location: j.location,
-            tags: (j.tags as string[] | null) ?? [],
-            employmentType: j.employmentType,
-            workMode: j.workMode,
-            aboutRole: j.aboutRole,
-            whatYouDo: (j.whatYouDo as string[] | null) ?? [],
-            whatWeLookFor: (j.whatWeLookFor as string[] | null) ?? [],
-            whatYouGet: (j.whatYouGet as { icon: string; label: string }[] | null) ?? [],
-            publishedAt: (j.publishedAt ?? j.createdAt).toISOString(),
-          }))}
-          experienceOptions={form?.experienceOptions}
-          positionOptions={positionOptions}
-        />
-      )}
+      {/* The in-house job list (CareerOpenPositionsSection) is hidden in favour of
+          the ZingHR portal. */}
+      {positions?.enabled && <CareerPortalSection heading={positions.heading} />}
 
       {form?.enabled && (
         <CareerFormSection
