@@ -8,6 +8,7 @@ import { getPageSeo, buildMetadata, SITE_METADATA_FALLBACK } from "@/lib/seo";
 import { productSeoKey } from "@/lib/seo-collections";
 import { getFormConfig } from "@/lib/form-config";
 import { SeoJsonLd } from "@/components/seo/seo-json-ld";
+import { toPlainText } from "@/lib/plain-text";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -15,7 +16,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const product = await prisma.product.findUnique({ where: { slug }, select: { name: true, description: true } });
   const fallback = product
-    ? { title: `${product.name} | Rotex`, description: product.description || SITE_METADATA_FALLBACK.description }
+    ? { title: `${product.name} | Rotex`, description: toPlainText(product.description ?? "") || SITE_METADATA_FALLBACK.description }
     : SITE_METADATA_FALLBACK;
   return buildMetadata(await getPageSeo(productSeoKey(slug)), fallback);
 }

@@ -1,6 +1,7 @@
 import type { StaticImageData } from "next/image";
 import { prisma } from "@/lib/prisma";
 import { buildSearchOr } from "@/lib/search-terms";
+import { toPlainText } from "@/lib/plain-text";
 import product1 from "@/assets/Images/products/product_1.png";
 import type { Crumb, ProductDetail, ProductVariant as UIVariant, SpecItem } from "@/lib/product-detail-data";
 
@@ -25,7 +26,7 @@ export type CategoryWithCount = {
 };
 
 function firstSentence(text: string, maxLen = 160): string {
-  const plain = text.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+  const plain = toPlainText(text);
   return plain.length > maxLen ? `${plain.slice(0, maxLen).trimEnd()}…` : plain;
 }
 
