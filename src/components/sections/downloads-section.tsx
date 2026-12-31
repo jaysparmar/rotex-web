@@ -223,7 +223,7 @@ export function DownloadsSection({ items, industryOptions }: { items: DownloadIt
               className="lg:min-h-171"
             >
               {visibleItems.length > 0 ? (
-                <div className="py-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                <div className="py-5 grid grid-cols-1 sm:grid-cols-2 gap-5">
                   {visibleItems.map((item) => (
                     <DownloadCard key={item.id} item={item} showCategoryTag={activeTab === ALL_TAB} />
                   ))}

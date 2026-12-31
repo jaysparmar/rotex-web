@@ -43,13 +43,13 @@ export function DownloadCard({ item, showCategoryTag = false }: { item: Download
               ))}
             </div>
           )}
-          <span className="text-zinc-800 text-sm font-medium font-montserrat leading-5 transition-colors duration-200 group-hover:text-red-600 truncate">
+          <span className="text-zinc-800 text-sm font-medium font-montserrat leading-5 transition-colors duration-200 group-hover:text-red-600 wrap-anywhere">
             {item.title}
           </span>
-          {meta && <span className="text-neutral-400 text-xs font-medium font-montserrat leading-4 truncate">{meta}</span>}
+          {meta && <span className="text-neutral-400 text-xs font-medium font-montserrat leading-4 wrap-anywhere">{meta}</span>}
         </div>
       </div>
-      <div className="flex items-center gap-2">
+      <div className="mt-auto flex items-center gap-2">
         <a
           href={getViewUrl(item)}
           target="_blank"
