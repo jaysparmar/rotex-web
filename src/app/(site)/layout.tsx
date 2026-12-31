@@ -11,6 +11,7 @@ import { PageLoader } from "@/components/ui/page-loader";
 import { HashScroll } from "@/components/ui/hash-scroll";
 import { getResolvedGlobalConfig } from "@/lib/global-config";
 import { getAdminConfig } from "@/lib/admin-config";
+import { SitePopup } from "@/components/layout/site-popup";
 import { PlaceholderImageProvider } from "@/components/providers/placeholder-image-provider";
 
 const montserrat = Montserrat({
@@ -43,7 +44,9 @@ export async function generateMetadata(): Promise<Metadata> {
 const recaptchaSiteKey = process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY;
 
 export default async function SiteLayout({ children }: { children: React.ReactNode }) {
-  const config = await getResolvedGlobalConfig();
+  // The navbar is a client component, so whatever it receives reaches the browser:
+  // leave out the partner tools password and unpublished popups.
+  const { popups = [], partnerTools: _partnerTools, ...config } = await getResolvedGlobalConfig();
   const adminConfig = await getAdminConfig();
 
   return (
@@ -89,6 +92,7 @@ gtag('js', new Date());`}
           <Footer config={config} />
           <WhatsAppButton config={config.whatsapp} />
           <AskAiButton config={config.askAi} />
+          <SitePopup popups={popups.filter((p) => p.enabled)} />
           <BackToTopButton
             hasWhatsApp={Boolean(config.whatsapp?.enabled && config.whatsapp.link)}
             hasAskAi={Boolean(config.askAi?.enabled && config.askAi.iframeUrl)}

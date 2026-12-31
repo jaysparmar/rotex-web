@@ -34,7 +34,11 @@ export async function reorderHomeSections(orderedKeys: string[]) {
 
 export async function saveGlobalConfig(data: PrismaJson.GlobalConfigData) {
   await requirePermission("global-config");
-  await prisma.globalConfig.update({ where: { id: "global" }, data: { data } });
+  // Merge over what is stored: the header and footer forms send only their own
+  // keys, which used to erase every other setting (WhatsApp, popups, ...).
+  const record = await prisma.globalConfig.findUniqueOrThrow({ where: { id: "global" } });
+  const current = record.data as PrismaJson.GlobalConfigData;
+  await prisma.globalConfig.update({ where: { id: "global" }, data: { data: { ...current, ...data } } });
 
   revalidatePath("/admin/global");
 }

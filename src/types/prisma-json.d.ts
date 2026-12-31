@@ -103,6 +103,22 @@ declare global {
       askAi?: { enabled: boolean; iframeUrl: string; label?: string };
       /* When enabled, every public page is rewritten to the maintenance page. /admin keeps working. */
       maintenance?: { enabled: boolean; title?: string; message?: string };
+      /* Image popups shown on chosen public pages (see src/lib/popup.ts). */
+      popups?: SitePopupData[];
+    };
+
+    type SitePopupData = {
+      id: string;
+      enabled: boolean;
+      name: string;
+      image: { src: string; alt: string };
+      link: string;
+      newTab: boolean;
+      /* Page patterns: "*" for all, "/path" exact, "/path/*" for a path and everything under it. */
+      pages: string[];
+      /* Extra patterns typed by the admin, one per line. */
+      customPaths: string;
+      frequency: "session" | "always";
     };
 
     type AdminConfigData = {
